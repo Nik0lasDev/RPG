@@ -34,16 +34,16 @@
           <div class="death-screen hidden" id="death-screen"><div><h2>Você foi derrotado</h2><p>Seus passos recomeçam na vila. Parte do ouro foi perdida.</p><button id="respawn-button">Voltar à vila</button></div></div>
         </div>
         <div class="quickbar">
-          <div class="quick-slot active"><kbd>1</kbd><span class="item-icon potion">✚</span><small id="potion-count">3</small></div>
-          <div class="quick-slot"><kbd>2</kbd><span class="item-icon">⚔</span><small>Arma</small></div>
-          <div class="quick-slot"><kbd>3</kbd><span class="item-icon">✦</span><small>Magia</small></div>
+          <div class="quick-slot active"><kbd>1</kbd><canvas class="item-icon potion ui-sprite" data-sprite="potion" width="32" height="32" aria-hidden="true"></canvas><small id="potion-count">3</small></div>
+          <div class="quick-slot"><kbd>2</kbd><canvas class="item-icon ui-sprite" data-sprite="sword" width="32" height="32" aria-hidden="true"></canvas><small>Arma</small></div>
+          <div class="quick-slot"><kbd>3</kbd><canvas class="item-icon ui-sprite" data-sprite="magic" width="32" height="32" aria-hidden="true"></canvas><small>Magia</small></div>
           <div class="quick-spacer"></div><span class="controls-note">Clique em uma criatura para marcá-la · Espaço para golpear</span>
         </div>
       </div>
       <aside class="side-panel">
         <section class="panel-card character-card">
           <div class="panel-heading"><h2>Aventureiro</h2><span class="online-dot">● Online</span></div>
-          <div class="character-row"><div class="portrait">⚔</div><div><strong>Viajante</strong><small id="class-label">Aprendiz</small></div></div>
+          <div class="character-row"><div class="portrait"><canvas class="ui-sprite" data-sprite="portrait" width="32" height="32" aria-hidden="true"></canvas></div><div><strong>Viajante</strong><small id="class-label">Aprendiz</small></div></div>
           <div class="equipment"><div><small>ARMA</small><b id="weapon-label">Espada gasta</b></div><div><small>ARMADURA</small><b id="armor-label">Túnica simples</b></div></div>
         </section>
         <section class="panel-card">
