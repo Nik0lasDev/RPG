@@ -10,15 +10,16 @@ const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const state = {
   player:{x:MAP/2,y:MAP/2,hp:100,maxHp:100,mp:35,maxMp:35,level:1,xp:0,gold:0,attack:8,defense:2,potions:3,kills:0,dir:0,moving:false,animTime:0,actionUntil:0},
   inventory:{'Poção de vida':3,'Carne crua':0,'Pele de lobo':0,'Lodo viscoso':0,'Erva medicinal':0},
-  monsters:[],keys:new Set(),target:null,attackCooldown:0,moveCooldown:0,toastTimer:0,quest:{slimes:0,wolves:0,done:false},lastTime:0,world:[],camera:{x:0,y:0},talkCooldown:0
+  monsters:[],keys:new Set(),target:null,attackCooldown:0,moveCooldown:0,toastTimer:0,quest:{slimes:0,wolves:0,done:false},lastTime:0,world:[],trees:new Set(),camera:{x:0,y:0},talkCooldown:0
 };
 const terrain = {grass:0,flower:1,tree:2,water:3,stone:4};
 function generateWorld(){
+  state.trees.clear();
   for(let y=0;y<MAP;y++){state.world[y]=[];for(let x=0;x<MAP;x++){
     const edge=x<2||y<2||x>MAP-3||y>MAP-3;
     let t=edge?'water':'grass';
     if(!edge){const n=Math.sin(x*.23)*Math.cos(y*.19)+Math.sin((x+y)*.11)*.55;
-      if(n>1.05)t='tree';else if(n<-.95)t='water';else if(Math.random()<.035)t='flower';else if(Math.random()<.025)t='stone';
+      if(n>1.05){state.trees.add(`${x},${y}`);t='grass'}else if(n<-.95)t='water';else if(Math.random()<.035)t='flower';else if(Math.random()<.025)t='stone';
     }
     if(Math.abs(x-MAP/2)<5&&Math.abs(y-MAP/2)<5)t='grass';
     state.world[y][x]=t;
@@ -32,14 +33,14 @@ function spawnMonster(type,x,y){
   const d=data[type];state.monsters.push({id:crypto.randomUUID(),type,x,y,...d,alive:true,hit:0,attackTimer:0,roam:rand(0,6)});
 }
 function populate(){for(let i=0;i<20;i++){const type=i<11?'slime':i<17?'wolf':'boar';let p=randomGrass();spawnMonster(type,p.x,p.y)}}
-function randomGrass(){let x,y;do{x=Math.floor(rand(4,MAP-4));y=Math.floor(rand(4,MAP-4))}while(state.world[y][x]!=='grass'||distance({x,y},{x:MAP/2,y:MAP/2})<8);return{x,y}}
+function randomGrass(){let x,y;do{x=Math.floor(rand(4,MAP-4));y=Math.floor(rand(4,MAP-4))}while(state.world[y][x]!=='grass'||state.trees.has(`${x},${y}`)||distance({x,y},{x:MAP/2,y:MAP/2})<8);return{x,y}}
 function log(message){const p=document.createElement('p');p.textContent='› '+message;$('#game-log').prepend(p);while($('#game-log').children.length>7)$('#game-log').lastChild.remove()}
 let toastTimer;
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
 function addItem(name,count=1){state.inventory[name]=(state.inventory[name]||0)+count;log(`Você recebeu ${count}x ${name}.`);renderInventory()}
 function gainXp(amount){const p=state.player;p.xp+=amount;while(p.xp>=xpNeeded()){p.xp-=xpNeeded();p.level++;p.maxHp+=12;p.maxMp+=4;p.hp=p.maxHp;p.mp=p.maxMp;p.attack+=2;p.defense+=1;toast('Nível '+p.level+' alcançado!');log('Você subiu para o nível '+p.level+'. Vida e mana restauradas.')}updateHud()}
 function xpNeeded(){return 50+(state.player.level-1)*35}
-function isBlocked(x,y){const t=state.world[Math.floor(y)]?.[Math.floor(x)];return !t||t==='water'||t==='tree'}
+function isBlocked(x,y){const tx=Math.floor(x),ty=Math.floor(y),t=state.world[ty]?.[tx];return !t||t==='water'||state.trees.has(`${tx},${ty}`)}
 function beginTileStep(entity,dx,dy,duration){
   if(entity.step)return false;
   const nx=Math.round(entity.x)+dx,ny=Math.round(entity.y)+dy;
@@ -100,7 +101,7 @@ function respawn(){const p=state.player;p.x=MAP/2;p.y=MAP/2;p.hp=p.maxHp;p.mp=p.
 function updateHud(){const p=state.player;$('#hp-bar').style.width=(p.hp/p.maxHp*100)+'%';$('#mp-bar').style.width=(p.mp/p.maxMp*100)+'%';$('#xp-bar').style.width=(p.xp/xpNeeded()*100)+'%';$('#hp-text').textContent=Math.ceil(p.hp)+'/'+p.maxHp;$('#mp-text').textContent=Math.ceil(p.mp)+'/'+p.maxMp;$('#xp-text').textContent=p.xp+'/'+xpNeeded();$('#level-label').textContent='Nível '+p.level;$('#gold-label').textContent=p.gold+' ouro';$('#gold-stat').textContent=p.gold;$('#kills-stat').textContent=p.kills;$('#attack-stat').textContent=p.attack;$('#defense-stat').textContent=p.defense;$('#potion-count').textContent=p.potions;$('#coords').textContent='X: '+Math.floor(p.x)+' · Y: '+Math.floor(p.y)}
 function renderInventory(){const el=$('#inventory-list');el.replaceChildren();for(const [name,count]of Object.entries(state.inventory)){const row=document.createElement('div');row.className='inventory-item';const label=document.createElement('span');label.textContent=name;const qty=document.createElement('b');qty.textContent='×'+count;row.append(label,qty);el.append(row)}}
 function renderQuests(){const q=state.quest;$('#quest-list').innerHTML=`<div class="quest"><strong>${q.done?'✓ ':'◇ '}Ameaça nos campos</strong><p>Ajude Elda a proteger Avel. Derrote 5 gosmas e 3 lobos.</p><progress max="5" value="${Math.min(5,q.slimes)}"></progress><p>Gosmas: ${Math.min(5,q.slimes)}/5</p><progress max="3" value="${Math.min(3,q.wolves)}"></progress><p>Lobos: ${Math.min(3,q.wolves)}/3</p>${q.done?'<p>Recompensa recebida: 100 ouro, 100 EXP e 3 ervas.</p>':''}</div><div class="quest"><strong>◇ O pedido do curandeiro</strong><p>Encontre 3 ervas medicinais. (Próxima etapa da beta)</p></div>`}
-function drawTile(x,y,sx,sy){const t=state.world[y]?.[x]||'water';drawPixelTile(ctx,t,sx,sy)}
+function drawTile(x,y,sx,sy){const t=state.world[y]?.[x]||'water';drawPixelTile(ctx,t,sx,sy);if(state.trees.has(`${x},${y}`))drawPixelTile(ctx,'tree',sx-8,sy-16)}
 function drawActor(x,y,type,dir,label,action="idle",time=0){
   const sx=(x-state.camera.x)*TILE+W/2,sy=(y-state.camera.y)*TILE+H/2;
   ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(sx,sy+8,11,5,0,0,Math.PI*2);ctx.fill();
@@ -115,7 +116,7 @@ function render(){ctx.clearRect(0,0,W,H);const p=state.player;state.camera.x=p.x
   for(const m of state.monsters){if(!m.alive)continue;const toward=distance(m,state.player)<8?{x:state.player.x-m.x,y:state.player.y-m.y}:{x:m.dx||0,y:m.dy||0},mdx=toward.x,mdy=toward.y,mdir=Math.abs(mdx)>Math.abs(mdy)?(mdx<0?'left':'right'):(mdy<0?'up':'down');const ma=performance.now()/1000<m.actionUntil?'attack':m.moving?'walk':'idle';const a=drawActor(m.x,m.y,m.type,mdir,m.name,ma,performance.now()/1000);if(m.hit>0){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(a.sx-12,a.sy-31,24,30)}if(state.target===m){ctx.strokeStyle='#f3d47d';ctx.lineWidth=2;ctx.strokeRect(a.sx-12,a.sy-18,24,32)}ctx.fillStyle='#261e1c';ctx.fillRect(a.sx-12,a.sy-23,24,3);ctx.fillStyle='#d96e61';ctx.fillRect(a.sx-12,a.sy-23,24*clamp(m.hp/m.maxHp,0,1),3)}
   const now=performance.now()/1000,pd=['up','right','down','left'][p.dir]||'down',pa=now<p.actionUntil?'attack':p.moving?'walk':'idle';drawActor(p.x,p.y,'player',pd,'Você',pa,p.animTime);if(pa==='attack')drawEffect(ctx,W/2+Math.cos(p.dir*Math.PI/2)*25,H/2+Math.sin(p.dir*Math.PI/2)*25,'attack',(p.actionUntil-now)/.28);drawMinimap();}
 function drawHouse(x,y,roof){const sx=(x-state.player.x)*TILE+W/2,sy=(y-state.player.y)*TILE+H/2;drawPixelHouse(ctx,sx,sy,roof)}
-function drawMinimap(){const size=105,scale=size/19,x=W-size-12,y=12;ctx.fillStyle='#17221ee8';ctx.fillRect(x-4,y-4,size+8,size+8);for(let my=-9;my<10;my++)for(let mx=-9;mx<10;mx++){const t=state.world[Math.floor(state.player.y)+my]?.[Math.floor(state.player.x)+mx];ctx.fillStyle=t==='water'?'#3b7880':t==='tree'?'#315d3e':t==='stone'?'#99917b':'#668e58';ctx.fillRect(x+(mx+9)*scale/19,y+(my+9)*scale/19,scale/19+1,scale/19+1)}ctx.fillStyle='#f2d17d';ctx.fillRect(x+size/2-2,y+size/2-2,5,5)}
+function drawMinimap(){const size=105,scale=size/19,x=W-size-12,y=12;ctx.fillStyle='#17221ee8';ctx.fillRect(x-4,y-4,size+8,size+8);for(let my=-9;my<10;my++)for(let mx=-9;mx<10;mx++){const t=state.world[Math.floor(state.player.y)+my]?.[Math.floor(state.player.x)+mx];ctx.fillStyle=t==='water'?'#3b7880':state.trees.has(`${Math.floor(state.player.x)+mx},${Math.floor(state.player.y)+my}`)?'#315d3e':t==='stone'?'#99917b':'#668e58';ctx.fillRect(x+(mx+9)*scale/19,y+(my+9)*scale/19,scale/19+1,scale/19+1)}ctx.fillStyle='#f2d17d';ctx.fillRect(x+size/2-2,y+size/2-2,5,5)}
 function frame(time){const dt=Math.min((time-state.lastTime)/1000||0,.05);state.lastTime=time;const p=state.player;if(p.hp>0){updateTileStep(p,dt);let dx=0,dy=0;if(!p.step){if(state.keys.has('w')||state.keys.has('arrowup'))dy--;else if(state.keys.has('s')||state.keys.has('arrowdown'))dy++;else if(state.keys.has('a')||state.keys.has('arrowleft'))dx--;else if(state.keys.has('d')||state.keys.has('arrowright'))dx++;if(dx||dy)movePlayer(dx,dy)}p.animTime+=dt;updateMonsters(dt);state.attackCooldown=Math.max(0,state.attackCooldown-dt);state.talkCooldown=Math.max(0,state.talkCooldown-dt);p.mp=Math.min(p.maxMp,p.mp+dt*.35);updateHud()}render();requestAnimationFrame(frame)}
 function save(){const data={player:state.player,inventory:state.inventory,quest:state.quest};localStorage.setItem('rpg-beta-save',JSON.stringify(data));toast('Progresso salvo neste navegador.');log('Jogo salvo.')}
 function load(){try{const raw=localStorage.getItem('rpg-beta-save');if(!raw)return;const d=JSON.parse(raw);if(d.player&&Number.isFinite(d.player.level)&&d.inventory){Object.assign(state.player,d.player);Object.assign(state.inventory,d.inventory);if(d.quest)Object.assign(state.quest,d.quest);state.player.hp=clamp(state.player.hp,0,state.player.maxHp);state.player.mp=clamp(state.player.mp,0,state.player.maxMp);log('Progresso anterior carregado.')}}catch{localStorage.removeItem('rpg-beta-save');log('Save inválido removido.')}} 
