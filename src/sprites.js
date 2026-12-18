@@ -1,86 +1,43 @@
-const SIZE = 32;
-const HEIGHT = 40;
-const palettes = {
-  player: {skin:"#e7bd91",hair:"#49352b",cloth:"#356d91",trim:"#d7b56c",boots:"#49372c",shadow:"#243c4c"},
-  npc: {skin:"#e7bd91",hair:"#65452f",cloth:"#8d7047",trim:"#d6c28b",boots:"#4c3b2d",shadow:"#57472f"},
-  healer: {skin:"#d9ad86",hair:"#b7b9a5",cloth:"#668f82",trim:"#d8d6b7",boots:"#43534b",shadow:"#3f6e67"},
-  slime: {body:"#8bc46f",dark:"#477a45",light:"#c3e78a"},
-  wolf: {body:"#9da9a4",dark:"#596864",light:"#d7ded2"},
-  boar: {body:"#b77b53",dark:"#704632",light:"#dfa477"}
+const W=32,H=40,dirs=["down","left","up","right"],actions={idle:4,walk:6,attack:4};
+const P={
+ player:{skin:"#e8b98d",shade:"#b8795c",hair:"#38251f",hair2:"#69452f,cloth:"#326a91",light:"#5794b4",dark:"#23445f",trim:"#e0b85e",boots:"#49352b",metal:"#b9c4bd"},
+ npc:{skin:"#e9bd94",shade:"#bd8465",hair:"#573728",hair2:"#825438",cloth:"#9a7445",light:"#c49a5c",dark:"#64492f",trim:"#e6d39a",boots:"#51402e",metal:"#a5a58c"},
+ healer:{skin:"#dcae86",shade:"#a8755c",hair:"#c2c3a9",hair2:"#e2ddc1",cloth:"#477f78",light:"#78aaa0",dark:"#315a58",trim:"#e6dfbd",boots:"#3c4842",metal:"#b9c7bd"},
+ slime:{body:"#80c85e",light:"#b5ed83",dark:"#3d8047",shade:"#28553b",eye:"#273b30"},
+ wolf:{body:"#929f9a",light:"#d5ddd0",dark:"#596b68",shade:"#394947",eye:"#d8bd75"},
+ boar:{body:"#b8784f",light:"#dfa274",dark:"#754833",shade:"#4d342a",eye:"#322720"}
 };
-const sheets = new Map();
-const directions = ["down","left","up","right"];
-const actions = {idle:2,walk:4,attack:3};
-function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
-function human(c,p,dir,frame,action){
-  const bob=action==="walk"?(frame%2?1:0):0, leg=action==="walk"?(frame%2?2:0):0;
-  const facing=dir==="up",side=dir==="left"||dir==="right",flip=dir==="left";
-  c.save();if(flip){c.translate(SIZE,0);c.scale(-1,1)}
-  const skin=p.skin, outline="#292a27";
-  // Sombra, botas e pernas em blocos de pixel.
-  rect(c,8,34,17,3,"#17201c66");
-  rect(c,10-leg,29+bob,5,7,p.boots);rect(c,19+leg,29+bob,5,7,p.boots);
-  rect(c,10-leg,27+bob,5,3,p.shadow);rect(c,19+leg,27+bob,5,3,p.shadow);
-  // Tronco, ombreiras e cinto.
-  rect(c,8,16+bob,17,13,p.shadow);rect(c,9,16+bob,15,12,p.cloth);
-  rect(c,9,23+bob,15,3,p.trim);rect(c,14,23+bob,5,3,"#765333");
-  rect(c,6,18+bob,4,9,p.cloth);rect(c,23,18+bob,4,9,p.cloth);
-  rect(c,7,25+bob,4,3,skin);rect(c,23,25+bob,4,3,skin);
-  // Cabeça e cabelo variam com a direção.
-  rect(c,10,5+bob,13,12,outline);rect(c,11,6+bob,11,10,skin);
-  if(facing){rect(c,10,5+bob,14,5,p.hair);rect(c,11,9+bob,12,2,p.hair)}
-  else {rect(c,10,5+bob,13,4,p.hair);rect(c,11,4+bob,11,3,p.hair)}
-  if(!facing){rect(c,13,11+bob,2,2,action==="idle"&&frame===1?"#e7bd91":"#302b27");rect(c,19,11+bob,2,2,action==="idle"&&frame===1?"#e7bd91":"#302b27")}
-  if(side){rect(c,20,10+bob,2,2,"#302b27")}
-  // Arma e braço: postura muda no golpe.
-  if(action==="attack"){
-    rect(c,24,15+bob,4,5,skin);rect(c,25,7+bob,3,13,"#aab4b5");rect(c,24,5+bob,5,4,"#e3d7ad");
-    rect(c,23,17+bob,4,3,p.trim);
-  }else{
-    rect(c,24,19+bob,4,7,skin);rect(c,24,25+bob,4,3,p.trim);
-    if(!facing){rect(c,4,19+bob,4,7,skin)}
-  }
-  c.restore();
+const C={grass:["#426b3d","#568447","#709d54","#315633","#a3b76b"],flower:["#426b3d","#568447","#d9b75f","#d98682","#eee0a4"],water:["#245565","#2f7180","#438b91","#194451","#8bc1b5"],stone:["#66685e","#858579","#a7a28c","#484d49","#c4b99d"],tree:["#294b37","#356b43","#4b8750","#1c382e","#78965a"]};
+const sheets=new Map(),tiles=new Map();
+function rect(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function make(w=32,h=40){const a=document.createElement("canvas");a.width=w;a.height=h;return[a,a.getContext("2d")]}
+function person(c,p,dir,n,act){
+ const bob=act==="walk"?(n%3===1?1:0):act==="idle"&&n===1?-1:0,step=act==="walk"?[0,1,2,1,0,-1][n%6]:0;
+ c.save();if(dir==="left"){c.translate(32,0);c.scale(-1,1)}
+ rect(c,7,35,19,3,"#18221d");rect(c,10-step,29+bob,5,7,p.boots);rect(c,19+step,29+bob,5,7,p.boots);
+ rect(c,9,18+bob,15,12,p.dark);rect(c,10,17+bob,13,12,p.cloth);rect(c,11,18+bob,3,8,p.light);rect(c,10,25+bob,14,2,p.trim);rect(c,14,24+bob,4,4,"#755039");
+ rect(c,6,19+bob,4,8,p.dark);rect(c,7,22+bob,3,5,p.skin);rect(c,23,18+bob,4,9,p.cloth);rect(c,24,24+bob,3,4,p.skin);
+ rect(c,10,5+bob,13,13,"#292923");rect(c,11,6+bob,11,11,p.skin);rect(c,11,5+bob,11,4,p.hair);rect(c,10,7+bob,3,6,p.hair);rect(c,20,7+bob,3,5,p.hair2);rect(c,12,4+bob,7,2,p.hair2);
+ if(dir==="up"){rect(c,10,7+bob,13,8,p.hair);rect(c,12,13+bob,9,3,p.hair2)}else{rect(c,13,12+bob,2,2,"#302720");rect(c,19,12+bob,2,2,"#302720");rect(c,12,15+bob,8,1,p.shade)}
+ rect(c,9,23+bob,3,3,p.trim);rect(c,22,18+bob,3,3,p.trim);
+ if(act==="attack"){const swing=[0,-3,-6,-2][n%4];rect(c,25,17+bob+swing,3,5,p.skin);rect(c,25,9+bob+swing,3,9,p.metal);rect(c,24,7+bob+swing,5,3,"#e5ddbd");rect(c,26,5+bob+swing,2,3,p.trim)}else{rect(c,25,22+bob,3,6,p.skin)}
+ c.restore();
 }
-function creature(c,type,frame,action){
-  const p=palettes[type],bob=action==="walk"?(frame%2?1:0):0,step=action==="walk"?(frame%2?2:0):0;
-  if(type==="slime"){
-    const squash=action==="attack"?-2:action==="walk"?(frame%2?1:-1):action==="idle"&&frame===1?-1:0;
-    rect(c,7,31,19,3,"#17201c66");
-    rect(c,6,21+bob,21,10+squash,p.dark);rect(c,8,17+bob,17,13+squash,p.body);
-    rect(c,11,14+bob,11,5,p.body);rect(c,12,17+bob,5,3,p.light);
-    rect(c,12,22+bob,3,3,"#25322a");rect(c,21,22+bob,3,3,"#25322a");
-    rect(c,13,27+bob,9,2,p.dark);
-  }else{
-    const isBoar=type==="boar";
-    rect(c,6,32,22,3,"#17201c66");
-    rect(c,8-step,25+bob,5,8,p.dark);rect(c,21+step,25+bob,5,8,p.dark);
-    rect(c,6,17+bob,22,13,p.dark);rect(c,8,16+bob,18,12,p.body);
-    rect(c,9,13+bob,14,8,p.body);rect(c,10,14+bob,10,3,p.light);
-    if(isBoar){rect(c,20,19+bob,10,7,p.body);rect(c,27,21+bob,4,4,"#e6c5a1");rect(c,23,24+bob,3,4,"#eee0bb");rect(c,12,20+bob,3,2,"#332923")}
-    else{rect(c,7,13+bob,5,8,p.dark);rect(c,8,9+bob,4,7,p.body);rect(c,21,13+bob,5,8,p.dark);rect(c,21,9+bob,4,7,p.body);rect(c,12,19+bob,3,2,"#272b29");rect(c,21,19+bob,3,2,"#272b29");rect(c,16,23+bob,3,2,"#3b3430")}
-  }
+function beast(c,t,n,act,dir){
+ const p=P[t],bob=act==="walk"?(n%2):act==="idle"&&n===1?-1:0,step=act==="walk"?[0,1,2,1,0,-1][n%6]:0;
+ if(t==="slime"){const squash=act==="attack"?-3:act==="walk"?(n%2?2:-1):0;rect(c,5,33,23,3,"#17211b");rect(c,5,23+bob,22,9+squash,p.shade);rect(c,7,19+bob,18,11+squash,p.dark);rect(c,10,15+bob,12,8,p.body);rect(c,12,13+bob,8,4,p.body);rect(c,9,20+bob,5,4,p.light);rect(c,11,18+bob,4,2,"#d9f3a4");rect(c,12,24+bob,3,3,p.eye);rect(c,21,24+bob,3,3,p.eye);rect(c,15,29+bob,7,1,p.shade)}
+ else if(t==="wolf"){rect(c,5,33,24,3,"#17211b");rect(c,8-step,26+bob,5,7,p.shade);rect(c,21+step,26+bob,5,7,p.shade);rect(c,7,19+bob,20,12,p.dark);rect(c,9,17+bob,16,12,p.body);rect(c,11,14+bob,12,8,p.light);rect(c,9,11+bob,5,8,p.dark);rect(c,20,11+bob,5,8,p.dark);rect(c,10,8+bob,4,7,p.body);rect(c,21,8+bob,4,7,p.body);if(dir!=="up"){rect(c,12,20+bob,3,2,p.eye);rect(c,21,20+bob,3,2,p.eye);rect(c,16,24+bob,4,2,p.shade)}else rect(c,12,10+bob,9,5,p.dark)}
+ else{rect(c,5,33,24,3,"#17211b");rect(c,8-step,26+bob,6,7,p.shade);rect(c,20+step,26+bob,6,7,p.shade);rect(c,6,19+bob,23,12,p.dark);rect(c,8,17+bob,19,12,p.body);rect(c,10,14+bob,14,9,p.light);rect(c,21,19+bob,10,7,p.body);rect(c,28,21+bob,3,4,"#e9c8a1");rect(c,23,25+bob,4,3,"#f0e1c4");rect(c,8,13+bob,5,5,p.dark);rect(c,10,12+bob,3,4,p.body);if(dir!=="up"){rect(c,13,21+bob,2,2,p.eye);rect(c,22,21+bob,2,2,p.eye)}}
 }
-function makeFrame(type,dir,action,frame){
-  const canvas=document.createElement("canvas");canvas.width=SIZE;canvas.height=HEIGHT;
-  const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;
-  if(type==="player"||type==="npc"||type==="healer")human(c,palettes[type],dir,frame,action);
-  else creature(c,type,frame,action);
-  return canvas;
-}
-for(const type of Object.keys(palettes)){
-  const sheet={};
-  for(const dir of directions)for(const action of Object.keys(actions)){
-    sheet[dir+":"+action]=Array.from({length:actions[action]},(_,frame)=>makeFrame(type,dir,action,frame));
-  }
-  sheets.set(type,sheet);
-}
-export function drawSprite(ctx,type,x,y,dir="down",action="idle",time=0,scale=1){
-  const sheet=sheets.get(type)||sheets.get("slime");
-  const frames=sheet[dir+":"+action]||sheet["down:idle"];
-  const speed=action==="attack"?11:action==="walk"?8:2.2;
-  const index=action==="idle"?Math.floor(time*speed)%frames.length:Math.floor(time*speed)%frames.length;
-  const sprite=frames[index];
-  ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(sprite,Math.round(x-SIZE*scale/2),Math.round(y-HEIGHT*scale+7*scale),SIZE*scale,HEIGHT*scale);
-}
+function buildFrame(t,d,a,n){const[img,c]=make();if(P[t].skin)person(c,P[t],d,n,a);else beast(c,t,n,a,d);return img}
+for(const t of Object.keys(P))for(const d of dirs)for(const a of Object.keys(actions))sheets.set(t+":"+d+":"+a,Array.from({length:actions[a]},(_,i)=>buildFrame(t,d,a,i)));
+function tile(t){const[img,c]=make(32,32),p=C[t]||C.grass;rect(c,0,0,32,32,p[0]);
+ if(t==="grass"||t==="flower"){for(let y=3;y<32;y+=7)for(let x=2+(y%3)*3;x<32;x+=9){rect(c,x,y,2,2,p[1]);rect(c,x+2,y+2,2,1,p[3])}rect(c,5,6,2,2,p[2]);if(t==="flower"){rect(c,14,13,3,5,p[2]);rect(c,11,15,3,3,p[3]);rect(c,17,15,3,3,p[3]);rect(c,14,11,3,3,p[4]);rect(c,15,18,2,7,p[3])}}
+ if(t==="water"){for(let y=4;y<32;y+=8){rect(c,(y*3)%19+2,y,9,2,p[2]);rect(c,(y*5)%20+8,y+3,5,1,p[4])}}
+ if(t==="stone"){rect(c,3,5,12,8,p[1]);rect(c,5,7,8,2,p[2]);rect(c,18,17,11,10,p[1]);rect(c,20,18,7,2,p[2]);rect(c,14,14,3,3,p[3])}
+ if(t==="tree"){rect(c,13,18,7,14,"#735238");rect(c,14,19,3,11,"#a17a4c");rect(c,4,5,24,19,p[1]);rect(c,7,2,18,20,p[2]);rect(c,10,7,12,12,p[1]);rect(c,5,12,8,8,p[2]);rect(c,20,11,7,9,p[3]);rect(c,12,4,6,4,p[4])}return img}
+for(const t of Object.keys(C))tiles.set(t,tile(t));
+export function drawSprite(ctx,type,x,y,dir="down",action="idle",time=0,scale=1){const f=sheets.get(type+":"+dir+":"+action)||sheets.get("slime:down:idle"),speed=action==="attack"?12:action==="walk"?8:.9;ctx.imageSmoothingEnabled=false;ctx.drawImage(f[Math.floor(time*speed)%f.length],Math.round(x-16*scale),Math.round(y-33*scale),32*scale,40*scale)}
+export function drawTile(ctx,type,x,y){ctx.imageSmoothingEnabled=false;ctx.drawImage(tiles.get(type)||tiles.get("grass"),Math.round(x),Math.round(y))}
+export function drawHouse(ctx,x,y,roof="#94734e"){const[img,c]=make(136,104);rect(c,5,91,126,8,"#17201c");rect(c,17,35,102,58,"#4d392b");rect(c,20,38,96,52,"#c5ae83");rect(c,23,41,90,45,"#d6c49b");rect(c,22,38,8,52,"#78563a");rect(c,108,38,8,52,"#78563a");rect(c,8,32,120,12,"#382c27");rect(c,18,20,100,15,roof);rect(c,31,12,74,12,roof);rect(c,45,5,46,10,roof);for(let r=0;r<3;r++)for(let col=0;col<8;col++)rect(c,20+col*12+(r%2)*5,22+r*5,7,2,r%2?"#d29b60":"#61483a");rect(c,65,59,20,34,"#493329");rect(c,69,63,12,30,"#7a5135");rect(c,77,77,2,2,"#e6c779");rect(c,31,52,19,17,"#584738");rect(c,34,55,13,11,"#79a8a0");rect(c,92,52,19,17,"#584738");rect(c,95,55,13,11,"#79a8a0");ctx.imageSmoothingEnabled=false;ctx.drawImage(img,Math.round(x),Math.round(y))}
+export function drawEffect(ctx,x,y,type,time){const f=time%1;ctx.save();ctx.globalAlpha=1-f;if(type==="attack"){ctx.strokeStyle="#f2dc9b";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,10+f*20,-.9+f*2,1.2+f*2);ctx.stroke()}else{ctx.fillStyle="#9fe5ce";for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ctx.fillRect(x+Math.cos(a)*(5+f*15),y+Math.sin(a)*(5+f*15),3,3)}}ctx.restore()}
