@@ -24,6 +24,11 @@ function generateWorld(){
     if(Math.abs(x-MAP/2)<5&&Math.abs(y-MAP/2)<5)t='grass';
     state.world[y][x]=t;
   }}
+  // Área segura da vila: o terreno já era limpo, mas as árvores permaneciam no Set
+  // e continuavam bloqueando o spawn e sendo desenhadas sobre a praça.
+  for(let y=MAP/2-10;y<=MAP/2+10;y++)for(let x=MAP/2-10;x<=MAP/2+10;x++){
+    if(Math.hypot(x-MAP/2,y-MAP/2)<=10)state.trees.delete(`${x},${y}`);
+  }
   // Trilha e praça da vila.
   for(let x=MAP/2-7;x<=MAP/2+7;x++)for(let y=MAP/2-2;y<=MAP/2+2;y++)state.world[y][x]='stone';
   for(let y=MAP/2-8;y<=MAP/2+8;y++)state.world[y][MAP/2]='stone';
