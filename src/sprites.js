@@ -41,3 +41,13 @@ export function drawSprite(ctx,type,x,y,dir="down",action="idle",time=0,scale=1)
 export function drawTile(ctx,type,x,y){ctx.imageSmoothingEnabled=false;ctx.drawImage(tiles.get(type)||tiles.get("grass"),Math.round(x),Math.round(y))}
 export function drawHouse(ctx,x,y,roof="#94734e"){const[img,c]=make(136,104);rect(c,5,91,126,8,"#17201c");rect(c,17,35,102,58,"#4d392b");rect(c,20,38,96,52,"#c5ae83");rect(c,23,41,90,45,"#d6c49b");rect(c,22,38,8,52,"#78563a");rect(c,108,38,8,52,"#78563a");rect(c,8,32,120,12,"#382c27");rect(c,18,20,100,15,roof);rect(c,31,12,74,12,roof);rect(c,45,5,46,10,roof);for(let r=0;r<3;r++)for(let col=0;col<8;col++)rect(c,20+col*12+(r%2)*5,22+r*5,7,2,r%2?"#d29b60":"#61483a");rect(c,65,59,20,34,"#493329");rect(c,69,63,12,30,"#7a5135");rect(c,77,77,2,2,"#e6c779");rect(c,31,52,19,17,"#584738");rect(c,34,55,13,11,"#79a8a0");rect(c,92,52,19,17,"#584738");rect(c,95,55,13,11,"#79a8a0");ctx.imageSmoothingEnabled=false;ctx.drawImage(img,Math.round(x),Math.round(y))}
 export function drawEffect(ctx,x,y,type,time){const f=time%1;ctx.save();ctx.globalAlpha=1-f;if(type==="attack"){ctx.strokeStyle="#f2dc9b";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,10+f*20,-.9+f*2,1.2+f*2);ctx.stroke()}else{ctx.fillStyle="#9fe5ce";for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ctx.fillRect(x+Math.cos(a)*(5+f*15),y+Math.sin(a)*(5+f*15),3,3)}}ctx.restore()}
+
+export function drawIcon(ctx,type){
+ const palette={sword:["#d6e0dc","#82948e","#e1bf68"],potion:["#c95e65","#f0a2a0","#d7e4dc"],magic:["#77c8d2","#b4f0e7","#e5d68a"],portrait:["#326a91","#e8b98d","#38251f"]}[type]||["#aab5a9","#d7bd7b","#536b58"];
+ ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,32,32);
+ const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ if(type==="sword"){r(14,3,4,18,palette[0]);r(12,5,8,12,palette[1]);r(8,19,16,3,palette[2]);r(14,22,4,7,"#795239");r(12,28,8,2,palette[2])}
+ else if(type==="potion"){r(12,3,8,5,"#d9c6a0");r(13,8,6,4,palette[0]);r(9,12,14,15,"#6b3940");r(11,14,10,11,palette[0]);r(12,15,3,5,palette[1]);r(14,2,4,2,palette[2])}
+ else if(type==="magic"){r(14,3,4,26,palette[0]);r(8,12,16,8,palette[1]);r(11,8,10,15,palette[0]);r(14,13,4,6,palette[2]);r(4,4,3,3,palette[2]);r(25,24,3,3,palette[2])}
+ else{r(7,5,18,22,"#292923");r(9,7,14,18,palette[1]);r(8,5,16,7,palette[2]);r(11,17,3,3,"#302720");r(19,17,3,3,"#302720");r(9,26,14,5,palette[0])}
+}
