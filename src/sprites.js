@@ -20,7 +20,7 @@ function person(c,p,dir,n,act){
  rect(c,10,5+bob,13,13,"#292923");rect(c,11,6+bob,11,11,p.skin);rect(c,11,5+bob,11,4,p.hair);rect(c,10,7+bob,3,6,p.hair);rect(c,20,7+bob,3,5,p.hair2);rect(c,12,4+bob,7,2,p.hair2);
  if(dir==="up"){rect(c,10,7+bob,13,8,p.hair);rect(c,12,13+bob,9,3,p.hair2)}else{rect(c,13,12+bob,2,2,"#302720");rect(c,19,12+bob,2,2,"#302720");rect(c,12,15+bob,8,1,p.shade)}
  rect(c,9,23+bob,3,3,p.trim);rect(c,22,18+bob,3,3,p.trim);
- if(act==="attack"){const swing=[0,-3,-6,-2][n%4];rect(c,25,17+bob+swing,3,5,p.skin);rect(c,25,9+bob+swing,3,9,p.metal);rect(c,24,7+bob+swing,5,3,"#e5ddbd");rect(c,26,5+bob+swing,2,3,p.trim)}else{rect(c,25,22+bob,3,6,p.skin)}
+ rect(c,24,20+bob,4,6,p.skin);c.save();c.translate(26,22+bob);const swing=act==="attack"?[-1.05,-.25,.65,1.2][n%4]:.28;c.rotate(swing);rect(c,-2,-21,4,15,"#aebfbd");rect(c,-1,-20,1,12,"#edf3df");rect(c,-2,-23,4,3,"#dce7df");rect(c,-7,-7,14,3,"#d9b45e");rect(c,-5,-6,10,1,"#f4df91");rect(c,-2,-4,4,8,"#795039");rect(c,-2,-3,1,6,"#b88651");rect(c,-3,4,6,3,"#d9b45e");c.restore();
  c.restore();
 }
 function beast(c,t,n,act,dir){
@@ -46,7 +46,7 @@ export function drawIcon(ctx,type){
  const palette={sword:["#d6e0dc","#82948e","#e1bf68"],potion:["#c95e65","#f0a2a0","#d7e4dc"],magic:["#77c8d2","#b4f0e7","#e5d68a"],portrait:["#326a91","#e8b98d","#38251f"]}[type]||["#aab5a9","#d7bd7b","#536b58"];
  ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,32,32);
  const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
- if(type==="sword"){r(14,3,4,18,palette[0]);r(12,5,8,12,palette[1]);r(8,19,16,3,palette[2]);r(14,22,4,7,"#795239");r(12,28,8,2,palette[2])}
+ if(type==="sword"){r(14,2,4,17,palette[0]);r(15,3,1,13,"#f4f1dc");r(13,1,6,3,"#e7eee5");r(8,17,16,3,palette[2]);r(10,18,12,1,"#f4df91");r(14,20,4,8,"#795239");r(15,21,1,6,"#b88651");r(12,27,8,3,palette[2]);r(14,29,4,2,"#f4df91")}
  else if(type==="potion"){r(12,3,8,5,"#d9c6a0");r(13,8,6,4,palette[0]);r(9,12,14,15,"#6b3940");r(11,14,10,11,palette[0]);r(12,15,3,5,palette[1]);r(14,2,4,2,palette[2])}
  else if(type==="magic"){r(14,3,4,26,palette[0]);r(8,12,16,8,palette[1]);r(11,8,10,15,palette[0]);r(14,13,4,6,palette[2]);r(4,4,3,3,palette[2]);r(25,24,3,3,palette[2])}
  else{r(7,5,18,22,"#292923");r(9,7,14,18,palette[1]);r(8,5,16,7,palette[2]);r(11,17,3,3,"#302720");r(19,17,3,3,"#302720");r(9,26,14,5,palette[0])}
