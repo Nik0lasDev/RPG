@@ -30,7 +30,7 @@ function human(c,p,dir,frame,action){
   rect(c,10,5+bob,13,12,outline);rect(c,11,6+bob,11,10,skin);
   if(facing){rect(c,10,5+bob,14,5,p.hair);rect(c,11,9+bob,12,2,p.hair)}
   else {rect(c,10,5+bob,13,4,p.hair);rect(c,11,4+bob,11,3,p.hair)}
-  if(!facing){rect(c,13,11+bob,2,2,"#302b27");rect(c,19,11+bob,2,2,"#302b27")}
+  if(!facing){rect(c,13,11+bob,2,2,action==="idle"&&frame===1?"#e7bd91":"#302b27");rect(c,19,11+bob,2,2,action==="idle"&&frame===1?"#e7bd91":"#302b27")}
   if(side){rect(c,20,10+bob,2,2,"#302b27")}
   // Arma e braço: postura muda no golpe.
   if(action==="attack"){
@@ -45,7 +45,7 @@ function human(c,p,dir,frame,action){
 function creature(c,type,frame,action){
   const p=palettes[type],bob=action==="walk"?(frame%2?1:0):0,step=action==="walk"?(frame%2?2:0):0;
   if(type==="slime"){
-    const squash=action==="attack"?-2:action==="walk"?(frame%2?1:-1):0;
+    const squash=action==="attack"?-2:action==="walk"?(frame%2?1:-1):action==="idle"&&frame===1?-1:0;
     rect(c,7,31,19,3,"#17201c66");
     rect(c,6,21+bob,21,10+squash,p.dark);rect(c,8,17+bob,17,13+squash,p.body);
     rect(c,11,14+bob,11,5,p.body);rect(c,12,17+bob,5,3,p.light);
