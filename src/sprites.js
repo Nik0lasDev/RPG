@@ -1,6 +1,6 @@
 const W=32,H=40,dirs=["down","left","up","right"],actions={idle:4,walk:6,attack:4};
 const P={
- player:{skin:"#e8b98d",shade:"#b8795c",hair:"#38251f",hair2:"#69452f,cloth:"#326a91",light:"#5794b4",dark:"#23445f",trim:"#e0b85e",boots:"#49352b",metal:"#b9c4bd"},
+ player:{skin:"#e8b98d",shade:"#b8795c",hair:"#38251f",hair2:"#69452f",cloth:"#326a91",light:"#5794b4",dark:"#23445f",trim:"#e0b85e",boots:"#49352b",metal:"#b9c4bd"},
  npc:{skin:"#e9bd94",shade:"#bd8465",hair:"#573728",hair2:"#825438",cloth:"#9a7445",light:"#c49a5c",dark:"#64492f",trim:"#e6d39a",boots:"#51402e",metal:"#a5a58c"},
  healer:{skin:"#dcae86",shade:"#a8755c",hair:"#c2c3a9",hair2:"#e2ddc1",cloth:"#477f78",light:"#78aaa0",dark:"#315a58",trim:"#e6dfbd",boots:"#3c4842",metal:"#b9c7bd"},
  slime:{body:"#80c85e",light:"#b5ed83",dark:"#3d8047",shade:"#28553b",eye:"#273b30"},
