@@ -1,4 +1,4 @@
-import { drawSprite, drawTile as drawPixelTile, drawHouse as drawPixelHouse, drawEffect } from "./sprites.js";
+import { drawSprite, drawTile as drawPixelTile, drawHouse as drawPixelHouse, drawEffect, drawIcon } from "./sprites.js";
 
 const canvas = document.querySelector("#world");
 const ctx = canvas.getContext("2d");
@@ -81,4 +81,4 @@ document.addEventListener('keyup',e=>state.keys.delete(e.key.toLowerCase()));win
 canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;let best=null,bestD=25;for(const m of state.monsters){if(!m.alive)continue;const sx=(m.x-state.player.x)*TILE+W/2,sy=(m.y-state.player.y)*TILE+H/2,d=Math.hypot(sx-x,sy-y);if(d<bestD){best=m;bestD=d}}if(best){state.target=best;toast(best.name+' · '+best.hp+'/'+best.maxHp+' PV')}});
 $('#save-button').addEventListener('click',save);$('#respawn-button').addEventListener('click',respawn);
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===tab));document.querySelectorAll('.tab-content').forEach(c=>c.classList.add('hidden'));$('#tab-'+tab.dataset.tab).classList.remove('hidden')}));
-generateWorld();populate();load();renderInventory();renderQuests();updateHud();log('Bem-vindo a Avel. Converse com Elda para receber sua primeira missão.');log('Explore os campos e tome cuidado com os lobos.');requestAnimationFrame(frame);
+document.querySelectorAll('canvas[data-sprite]').forEach(el=>drawIcon(el.getContext('2d'),el.dataset.sprite));generateWorld();populate();load();renderInventory();renderQuests();updateHud();log('Bem-vindo a Avel. Converse com Elda para receber sua primeira missão.');log('Explore os campos e tome cuidado com os lobos.');requestAnimationFrame(frame);
