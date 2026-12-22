@@ -1,8 +1,6 @@
 import * as THREE from "three";
 
 const root = document.querySelector("#game");
-const status = document.querySelector("#status");
-const errorBox = document.querySelector("#error");
 
 try {
   const scene = new THREE.Scene();
@@ -278,7 +276,6 @@ try {
     renderer.render(scene,camera);
   }
   animate();
-  status.textContent="MUNDO 3D • R15";
   addEventListener("resize",()=>{
     camera.aspect=innerWidth/innerHeight;
     camera.updateProjectionMatrix();
@@ -287,7 +284,4 @@ try {
   });
 } catch (error) {
   console.error(error);
-  errorBox.hidden=false;
-  errorBox.textContent="Não foi possível iniciar o mundo 3D. Verifique a conexão e recarregue a página.";
-  status.textContent="FALHA AO INICIAR";
 }
