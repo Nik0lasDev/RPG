@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-33">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-34">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -43,6 +43,7 @@
       <div class="progress-heading energy-heading"><span>ENERGIA</span><strong id="energy-value">100 / 100</strong></div>
       <div class="progress-track energy-track" role="img" aria-label="Energia"><span id="energy-fill"></span></div>
     </section>
+    <button id="sprint-button" class="sprint-button" type="button" aria-label="Segure para correr" aria-pressed="false">CORRER</button>
     <button id="pause-toggle" class="pause-toggle" type="button" aria-label="Pausar jogo" aria-keyshortcuts="Escape P"><span aria-hidden="true">Ⅱ</span><span>PAUSAR</span></button>
     <button id="abilities-toggle" class="abilities-toggle" type="button" aria-expanded="false" aria-controls="abilities-menu">✦ HABILIDADES</button>
     <section id="abilities-menu" class="abilities-menu" aria-hidden="true" inert>
@@ -79,6 +80,7 @@
           <p><kbd>ESPAÇO</kbd> Pular / subir voando <span class="control-separator">•</span> <kbd>SHIFT</kbd> Descer</p>
           <p><kbd>V</kbd> Ativar/desativar voo (nível 9) <span class="control-separator">•</span> Mouse: câmera</p>
           <p><kbd>E</kbd> Aceitar / concluir missões com NPCs</p>
+          <p><kbd>CTRL</kbd> Segurar para correr (consome energia)</p>
           <p><kbd>R</kbd> Ativar/desativar Kaioken (após o treinamento)</p>
           <p><kbd>ESC</kbd> ou <kbd>P</kbd> Retomar</p>
         </div>
