@@ -533,6 +533,7 @@ try {
   const sprintButton = document.querySelector("#sprint-button");
   let sprintRequested = false;
   let sprintToggleRequested = false;
+  let sprintButtonHeld = false;
   let isSprinting = false;
   let isPaused = false;
   let yaw = 0.42, pitch = 0.3, distance = 14;
@@ -563,6 +564,7 @@ try {
     keys.clear();
     sprintRequested = false;
     sprintToggleRequested = false;
+    sprintButtonHeld = false;
     isSprinting = false;
     sprintButton.setAttribute("aria-pressed", "false");
     sprintButton.textContent = "CORRER";
@@ -579,14 +581,16 @@ try {
   pauseToggle.addEventListener("click", () => setPaused(!isPaused));
   resumeButton.addEventListener("click", () => setPaused(false));
   const stopSprint = () => {
-    sprintRequested = false;
-    sprintToggleRequested = false;
+    sprintButtonHeld = false;
+    sprintRequested = sprintToggleRequested || keys.has("ControlLeft") || keys.has("ControlRight");
+    sprintButtonHeld = false;
     sprintButton.setAttribute("aria-pressed", "false");
     sprintButton.textContent = "CORRER";
   };
   sprintButton.addEventListener("pointerdown", event => {
     if (isPaused) return;
     event.preventDefault();
+    sprintButtonHeld = true;
     sprintRequested = true;
     sprintButton.setPointerCapture(event.pointerId);
     sprintButton.setAttribute("aria-pressed", "true");
@@ -615,7 +619,7 @@ try {
       e.preventDefault();
       if (!isPaused && !e.repeat) {
         sprintToggleRequested = !sprintToggleRequested;
-        sprintRequested = sprintToggleRequested || keys.has("ControlLeft") || keys.has("ControlRight");
+        sprintRequested = sprintToggleRequested || sprintButtonHeld || keys.has("ControlLeft") || keys.has("ControlRight");
       }
       return;
     }
@@ -640,7 +644,7 @@ try {
     keys.delete(e.code);
     if (e.code === "KeyG") releaseKameCharge();
     if (e.code === "ControlLeft" || e.code === "ControlRight") {
-      if (!keys.has("ControlLeft") && !keys.has("ControlRight")) sprintRequested = sprintToggleRequested;
+      if (!keys.has("ControlLeft") && !keys.has("ControlRight")) sprintRequested = sprintToggleRequested || sprintButtonHeld;
     }
   };
   addEventListener("keydown", keyDown);
@@ -1108,7 +1112,8 @@ try {
     const dt = Math.min(clock.getDelta(),0.04);
     if (!isPaused) {
       const hasMoveInput = ["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].some(code => keys.has(code));
-      isSprinting = sprintRequested && !isFlying && hasMoveInput && energy > 0;
+      const sprintActive = sprintToggleRequested || sprintButtonHeld || keys.has("ControlLeft") || keys.has("ControlRight");
+      isSprinting = sprintActive && !isFlying && hasMoveInput && energy > 0;
       energy = Math.min(100, energy + 13 * dt);
       if (isSprinting) energy = Math.max(0, energy - 24 * dt);
       if (energy <= 0 && isSprinting) {
@@ -1300,7 +1305,7 @@ try {
     if(keys.has("KeyD")||keys.has("ArrowRight")) move.add(right);
     if(keys.has("KeyA")||keys.has("ArrowLeft")) move.sub(right);
     if(move.lengthSq()>0) {
-      move.normalize().multiplyScalar((isFlying ? flightSpeed : (isSprinting ? 12 : 7))*dt);
+      move.normalize().multiplyScalar((isFlying ? flightSpeed : (isSprinting ? 15 : 7))*dt);
       const nextX = avatar.position.x + move.x;
       const nextZ = avatar.position.z + move.z;
       const collidesAt = (x, z) => treeColliders.some(tree =>
