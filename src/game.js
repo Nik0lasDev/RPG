@@ -97,15 +97,15 @@ try {
   // Root is at the feet; torso and head.
   const lowerTorso = box(avatar, 1.25, 0.72, 0.62, shirt, 2.08);
   const upperTorso = box(avatar, 1.42, 0.9, 0.68, shirt, 2.78);
-  const neck = box(avatar, 0.36, 0.3, 0.36, skin, 3.32);
-  const head = box(avatar, 0.82, 0.82, 0.78, skin, 3.82);
+  const neck = box(avatar, 0.36, 0.16, 0.36, skin, 3.22);
+  const head = box(avatar, 0.82, 0.82, 0.78, skin, 3.68);
   // Face details point toward negative Z.
   for (const x of [-0.19, 0.19]) {
     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.025), jointMat);
-    eye.position.set(x,3.9,-0.405); avatar.add(eye);
+    eye.position.set(x,3.76,-0.405); avatar.add(eye);
   }
   const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.035,0.025), jointMat);
-  mouth.position.set(0,3.66,-0.405); avatar.add(mouth);
+  mouth.position.set(0,3.52,-0.405); avatar.add(mouth);
 
   const limbs = [];
   function makeLeg(x) {
@@ -121,7 +121,7 @@ try {
     limbs.push({hip,knee,side:x<0?-1:1,leg:true});
   }
   function makeArm(x) {
-    const shoulder = new THREE.Group(); shoulder.position.set(x,3.08,0); avatar.add(shoulder);
+    const shoulder = new THREE.Group(); shoulder.position.set(x,3.22,0); avatar.add(shoulder);
     sphere(shoulder,0.13,shirt,[0,0,0]);
     box(shoulder,0.54,0.78,0.56,shirt,-0.38);
     const elbow = new THREE.Group(); elbow.position.y=-0.76; shoulder.add(elbow);
@@ -132,7 +132,7 @@ try {
     box(wrist,0.5,0.3,0.52,skin,-0.13);
     limbs.push({hip:shoulder,knee:elbow,side:x<0?-1:1,leg:false});
   }
-  makeLeg(-0.36); makeLeg(0.36);
+  makeLeg(-0.27); makeLeg(0.27);
   makeArm(-0.91); makeArm(0.91);
   const spawnPosition = new THREE.Vector3(0, 0.5575, 0);
   avatar.position.copy(spawnPosition);
