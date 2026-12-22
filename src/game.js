@@ -386,10 +386,10 @@ try {
   scene.add(avatar);
   // Quest NPCs and their island encounters.
   const questDefinitions = [
-    { id: "island-1", island: 0, name: "Kaio", title: "Ameaça nas nuvens", enemy: "Saqueador", hp: 110, reward: 180, color: 0x9a513b, offset: [14, 2] },
-    { id: "island-2", island: 1, name: "Mestre Ryo", title: "Prova de força", enemy: "Guardião de Pedra", hp: 190, reward: 260, color: 0x777d83, offset: [-14, 2] },
-    { id: "island-3", island: 2, name: "Lina", title: "Perigo no santuário", enemy: "Sentinela", hp: 280, reward: 360, color: 0x397c9e, offset: [2, -14] },
-    { id: "island-4", island: 3, name: "Ancião Kaito", title: "O desafio final", enemy: "Colosso Celeste", hp: 520, reward: 650, color: 0x8a4e9f, offset: [-2, 16], boss: true }
+    { id: "island-1", island: 0, name: "Kaio", title: "Ameaça nas nuvens", enemyName: "Saqueador", hp: 110, reward: 180, color: 0x9a513b, offset: [14, 2] },
+    { id: "island-2", island: 1, name: "Mestre Ryo", title: "Prova de força", enemyName: "Guardião de Pedra", hp: 190, reward: 260, color: 0x777d83, offset: [-14, 2] },
+    { id: "island-3", island: 2, name: "Lina", title: "Perigo no santuário", enemyName: "Sentinela", hp: 280, reward: 360, color: 0x397c9e, offset: [2, -14] },
+    { id: "island-4", island: 3, name: "Ancião Kaito", title: "O desafio final", enemyName: "Colosso Celeste", hp: 520, reward: 650, color: 0x8a4e9f, offset: [-2, 16], boss: true }
   ];
   const questCharacters = questDefinitions.map(q => {
     const island = islandDefinitions[q.island];
@@ -589,11 +589,11 @@ try {
     else if (activeQuestId && activeQuestId !== q.id) message = "Conclua a missão atual antes de aceitar outra.";
     else if (activeQuestId !== q.id) {
       activeQuestId=q.id; q.currentHp=q.hp; q.defeated=false; q.enemy.visible=true; q.hpFill.scale.x=1; q.hpFill.position.x=0;
-      message="Missão aceita: "+q.enemy+"."; saveQuests();
+      message="Missão aceita: "+q.enemyName+"."; saveQuests();
     } else if (q.defeated) {
       completedQuestIds.push(q.id); activeQuestId=null; q.enemy.visible=false; gainPunchXp(q.reward);
       message="Missão concluída! +"+q.reward+" XP."; saveQuests();
-    } else message="Ainda falta derrotar "+q.enemy+".";
+    } else message="Ainda falta derrotar "+q.enemyName+".";
     refreshQuestPanel(); questDescription.textContent=message;
   }
   function damageQuestEnemy(amount) {
