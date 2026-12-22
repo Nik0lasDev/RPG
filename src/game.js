@@ -776,7 +776,10 @@ try {
     const castPose = abilityCastTime > 0 ? abilityCastTime / (abilityCastKind === "kame" ? 0.62 : 0.42) : 0;
     const pose = Math.max(chargingPose, castPose);
     for (const arm of abilityArms) {
-      arm.hip.rotation.x = THREE.MathUtils.damp(arm.hip.rotation.x, -1.12 * pose, 15, dt);
+      // Arms hang along local -Y; positive X rotation brings both hands
+      // forward toward local -Z, matching the punch direction convention.
+      arm.hip.rotation.x = THREE.MathUtils.damp(arm.hip.rotation.x, 1.12 * pose, 15, dt);
+      // Rotate each arm slightly inward so both hands meet at the energy core.
       arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.14 * pose, 15, dt);
     }
     abilityGlow.visible = pose > 0.03;
