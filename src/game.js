@@ -453,6 +453,236 @@ try {
   const spawnPosition = new THREE.Vector3(0, 0.5575, 0);
   avatar.position.copy(spawnPosition);
   scene.add(avatar);
+
+  // Browser-hosted multiplayer: the room owner relays WebRTC peer states.
+  const multiplayerToggle = document.querySelector("#multiplayer-toggle");
+  const multiplayerPanel = document.querySelector("#multiplayer-panel");
+  const multiplayerClose = document.querySelector("#multiplayer-close");
+  const multiplayerHostButton = document.querySelector("#multiplayer-host");
+  const multiplayerJoinButton = document.querySelector("#multiplayer-join");
+  const multiplayerCodeInput = document.querySelector("#multiplayer-code");
+  const multiplayerRoom = document.querySelector("#multiplayer-room");
+  const multiplayerRoomCode = document.querySelector("#multiplayer-room-code");
+  const multiplayerStatus = document.querySelector("#multiplayer-status");
+  const multiplayerCopyButton = document.querySelector("#multiplayer-copy");
+  const multiplayerLeaveButton = document.querySelector("#multiplayer-leave");
+  const remotePlayers = new Map();
+  const peerConnections = new Map();
+  let multiplayerPeer = null;
+  let multiplayerHostConnection = null;
+  let multiplayerRoomId = "";
+  let multiplayerIsHost = false;
+  let lastNetworkSend = 0;
+
+  function setMultiplayerPanel(open) {
+    multiplayerPanel.inert = !open;
+    multiplayerPanel.setAttribute("aria-hidden", String(!open));
+    multiplayerToggle.setAttribute("aria-expanded", String(open));
+  }
+  function setMultiplayerStatus(message) {
+    multiplayerStatus.textContent = message;
+  }
+  function createRemotePlayer(id, state) {
+    if (!id || id === multiplayerPeer?.id) return null;
+    let remote = remotePlayers.get(id);
+    if (!remote) {
+      const model = avatar.clone(true);
+      model.traverse(object => {
+        if (!object.isMesh) return;
+        if (Array.isArray(object.material)) object.material = object.material.map(material => material.clone());
+        else if (object.material) object.material = object.material.clone();
+      });
+      model.scale.setScalar(0.94);
+      scene.add(model);
+      remote = { model, target: new THREE.Vector3(), yaw: 0 };
+      remotePlayers.set(id, remote);
+    }
+    if (state && Number.isFinite(state.x) && Number.isFinite(state.y) && Number.isFinite(state.z)) {
+      remote.target.set(
+        THREE.MathUtils.clamp(state.x, -1000, 1000),
+        THREE.MathUtils.clamp(state.y, -100, 300),
+        THREE.MathUtils.clamp(state.z, -1000, 1000)
+      );
+      remote.yaw = Number.isFinite(state.yaw) ? state.yaw : 0;
+    }
+    return remote;
+  }
+  function removeRemotePlayer(id) {
+    const remote = remotePlayers.get(id);
+    if (!remote) return;
+    scene.remove(remote.model);
+    remote.model.traverse(object => {
+      if (!object.isMesh) return;
+      object.geometry?.dispose?.();
+      if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
+      else object.material?.dispose?.();
+    });
+    remotePlayers.delete(id);
+  }
+  function getLocalNetworkState() {
+    return {
+      x: avatar.position.x, y: avatar.position.y, z: avatar.position.z,
+      yaw: avatar.rotation.y, flying: isFlying === true
+    };
+  }
+  function sendToRoom(message) {
+    if (multiplayerIsHost) {
+      for (const connection of peerConnections.values()) {
+        if (connection.open) connection.send(message);
+      }
+    } else if (multiplayerHostConnection?.open) {
+      multiplayerHostConnection.send(message);
+    }
+  }
+  function handlePeerMessage(message, senderId) {
+    if (!message || typeof message !== "object") return;
+    if (message.type === "player-state" && typeof message.id === "string") {
+      if (message.id === multiplayerPeer?.id) return;
+      createRemotePlayer(message.id, message.state);
+      return;
+    }
+    if (message.type === "player-left" && typeof message.id === "string") {
+      removeRemotePlayer(message.id);
+    }
+  }
+  function attachHostConnection(connection) {
+    peerConnections.set(connection.peer, connection);
+    connection.on("open", () => {
+      connection.send({ type: "player-state", id: multiplayerPeer.id, state: getLocalNetworkState() });
+      for (const [id, remote] of remotePlayers) {
+        connection.send({ type: "player-state", id, state: {
+          x: remote.model.position.x, y: remote.model.position.y, z: remote.model.position.z,
+          yaw: remote.model.rotation.y
+        }});
+      }
+      setMultiplayerStatus("Sala ativa. Compartilhe o código para outros jogadores entrarem.");
+    });
+    connection.on("data", message => {
+      if (!message || message.type !== "state") return;
+      const state = message.state;
+      if (!state || ![state.x,state.y,state.z,state.yaw].every(Number.isFinite)) return;
+      const safeState = {
+        x: THREE.MathUtils.clamp(state.x, -1000, 1000),
+        y: THREE.MathUtils.clamp(state.y, -100, 300),
+        z: THREE.MathUtils.clamp(state.z, -1000, 1000),
+        yaw: state.yaw,
+        flying: state.flying === true
+      };
+      createRemotePlayer(connection.peer, safeState);
+      sendToRoom({ type: "player-state", id: connection.peer, state: safeState });
+    });
+    const close = () => {
+      peerConnections.delete(connection.peer);
+      removeRemotePlayer(connection.peer);
+      sendToRoom({ type: "player-left", id: connection.peer });
+      setMultiplayerStatus("Um participante saiu da sala.");
+    };
+    connection.on("close", close);
+    connection.on("error", error => setMultiplayerStatus("Falha na conexão: " + (error?.message || "erro de rede")));
+  }
+  function cleanupMultiplayer(message = "Conexão encerrada.") {
+    const oldPeer = multiplayerPeer;
+    multiplayerPeer = null;
+    multiplayerHostConnection = null;
+    multiplayerIsHost = false;
+    multiplayerRoomId = "";
+    for (const connection of peerConnections.values()) connection.close();
+    peerConnections.clear();
+    for (const id of [...remotePlayers.keys()]) removeRemotePlayer(id);
+    if (oldPeer && !oldPeer.destroyed) oldPeer.destroy();
+    multiplayerRoom.hidden = true;
+    multiplayerLeaveButton.hidden = true;
+    multiplayerHostButton.disabled = false;
+    multiplayerJoinButton.disabled = false;
+    multiplayerCodeInput.disabled = false;
+    setMultiplayerStatus(message);
+  }
+  function createRoomCode() {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    return [...bytes].map(value => alphabet[value % alphabet.length]).join("").toLowerCase();
+  }
+  function startHostRoom() {
+    if (!window.Peer) {
+      setMultiplayerStatus("Não foi possível carregar o módulo de conexão. Atualize a página.");
+      return;
+    }
+    cleanupMultiplayer("Preparando sua sala...");
+    const roomId = createRoomCode();
+    multiplayerIsHost = true;
+    multiplayerRoomId = roomId;
+    multiplayerHostButton.disabled = true;
+    multiplayerJoinButton.disabled = true;
+    multiplayerCodeInput.disabled = true;
+    setMultiplayerStatus("Conectando ao serviço de sinalização...");
+    const peer = new Peer(roomId, { debug: 0 });
+    multiplayerPeer = peer;
+    peer.on("open", id => {
+      multiplayerRoomCode.textContent = id.toUpperCase();
+      multiplayerRoom.hidden = false;
+      multiplayerLeaveButton.hidden = false;
+      setMultiplayerStatus("Sala criada! Envie o código para seus amigos.");
+    });
+    peer.on("connection", attachHostConnection);
+    peer.on("error", error => {
+      setMultiplayerStatus("Não foi possível criar a sala: " + (error?.type || error?.message || "erro"));
+      if (error?.type === "unavailable-id") cleanupMultiplayer("Código ocupado. Tente criar outra sala.");
+    });
+    peer.on("disconnected", () => setMultiplayerStatus("Conexão de sinalização perdida. A sala pode ficar inacessível para novos jogadores."));
+  }
+  function joinRoom() {
+    if (!window.Peer) {
+      setMultiplayerStatus("Não foi possível carregar o módulo de conexão. Atualize a página.");
+      return;
+    }
+    const roomId = multiplayerCodeInput.value.trim().toLowerCase();
+    if (!/^[a-z2-9]{6}$/.test(roomId)) {
+      setMultiplayerStatus("Digite um código válido de 6 caracteres.");
+      return;
+    }
+    cleanupMultiplayer("Conectando à sala...");
+    multiplayerHostButton.disabled = true;
+    multiplayerJoinButton.disabled = true;
+    multiplayerCodeInput.disabled = true;
+    multiplayerRoomId = roomId;
+    const peer = new Peer({ debug: 0 });
+    multiplayerPeer = peer;
+    peer.on("open", () => {
+      const connection = peer.connect(roomId, { reliable: true });
+      multiplayerHostConnection = connection;
+      connection.on("open", () => {
+        multiplayerRoomCode.textContent = roomId.toUpperCase();
+        multiplayerRoom.hidden = false;
+        multiplayerLeaveButton.hidden = false;
+        connection.send({ type: "state", state: getLocalNetworkState() });
+        setMultiplayerStatus("Conectado! Seu personagem está sincronizado com a sala.");
+      });
+      connection.on("data", message => handlePeerMessage(message, connection.peer));
+      connection.on("close", () => cleanupMultiplayer("O anfitrião encerrou a sala ou perdeu a conexão."));
+      connection.on("error", error => setMultiplayerStatus("Falha na conexão: " + (error?.message || "erro de rede")));
+    });
+    peer.on("error", error => {
+      setMultiplayerStatus("Não foi possível entrar: " + (error?.type || error?.message || "erro"));
+      if (error?.type !== "peer-unavailable") cleanupMultiplayer("Não foi possível estabelecer a conexão.");
+    });
+  }
+  multiplayerToggle.addEventListener("click", () => setMultiplayerPanel(multiplayerPanel.getAttribute("aria-hidden") !== "false"));
+  multiplayerClose.addEventListener("click", () => setMultiplayerPanel(false));
+  multiplayerHostButton.addEventListener("click", startHostRoom);
+  multiplayerJoinButton.addEventListener("click", joinRoom);
+  multiplayerLeaveButton.addEventListener("click", () => cleanupMultiplayer(multiplayerIsHost ? "Sala encerrada pelo anfitrião." : "Você saiu da sala."));
+  multiplayerCopyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(multiplayerRoomCode.textContent);
+      setMultiplayerStatus("Código copiado. Envie para seus amigos!");
+    } catch {
+      setMultiplayerStatus("Não foi possível copiar automaticamente. Selecione o código e copie.");
+    }
+  });
+  addEventListener("beforeunload", () => {
+    if (multiplayerPeer && !multiplayerPeer.destroyed) multiplayerPeer.destroy();
+  });
   // Quest NPCs and their island encounters.
   const questDefinitions = [
     { id: "island-1", island: 0, name: "Kaio", title: "Ameaça nas nuvens", enemyName: "Saqueador", hp: 110, reward: 180, color: 0x9a513b, offset: [14, 2] },
@@ -1425,6 +1655,24 @@ try {
     const shakeY = shake ? (Math.random() - 0.5) * shake * 0.32 : 0;
     camera.position.set(target.x+Math.sin(yaw)*horizontal+shakeX,target.y+Math.sin(pitch)*distance+shakeY,target.z+Math.cos(yaw)*horizontal);
     camera.lookAt(target.x+shakeX*0.35,target.y+shakeY*0.35,target.z);
+
+    // Send movement snapshots at 10 Hz; the host relays peer states to the room.
+    if (multiplayerPeer && !multiplayerPeer.destroyed && !isPaused) {
+      const now = performance.now();
+      if (now - lastNetworkSend >= 100) {
+        lastNetworkSend = now;
+        const state = getLocalNetworkState();
+        if (multiplayerIsHost) {
+          sendToRoom({ type: "player-state", id: multiplayerPeer.id, state });
+        } else if (multiplayerHostConnection?.open) {
+          multiplayerHostConnection.send({ type: "state", state });
+        }
+      }
+    }
+    for (const remote of remotePlayers.values()) {
+      remote.model.position.lerp(remote.target, 0.35);
+      remote.model.rotation.y = THREE.MathUtils.damp(remote.model.rotation.y, remote.yaw, 10, dt);
+    }
     renderer.render(scene,camera);
   }
   animate();
