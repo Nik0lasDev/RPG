@@ -207,7 +207,7 @@ try {
     return radialSq >= kaioPlanetRadius * kaioPlanetRadius
       ? null : kaioPlanetCenter.y + Math.sqrt(kaioPlanetRadius * kaioPlanetRadius - radialSq);
   };
-  const kaioPlanetGroundAt = (x, z) => avatar.position.y < kaioPlanetCenter.y + kaioPlanetRadius - 8
+  const kaioPlanetGroundAt = (x, z) => avatar.position.y < kaioPlanetCenter.y - 4
     ? null : kaioPlanetSurfaceAt(x, z);
   for (const [x, z, height] of [[-8,-5,2.1],[10,-7,1.8],[-10,8,1.6],[9,9,2.2]]) {
     const top = kaioPlanetSurfaceAt(x, z);
