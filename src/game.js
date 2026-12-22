@@ -84,7 +84,7 @@ try {
   const skin = new THREE.MeshStandardMaterial({ color: 0xc9a47d, roughness: 0.82 });
   const shirt = new THREE.MeshStandardMaterial({ color: 0x667b91, roughness: 0.88 });
   const pants = new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.9 });
-  const jointMat = new THREE.MeshStandardMaterial({ color: 0x303944, roughness: 0.72 });
+  const jointMat = new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.9 });
   const faceMat = new THREE.MeshStandardMaterial({ color: 0xf0dfc8, roughness: 0.8 });
   const box = (parent, w, h, d, mat, y=0) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
@@ -97,9 +97,9 @@ try {
   };
 
   // Root is at the feet; torso and head.
-  const lowerTorso = box(avatar, 1.25, 0.65, 0.62, shirt, 2.05);
-  const upperTorso = box(avatar, 1.42, 0.85, 0.68, shirt, 2.78);
-  const neck = box(avatar, 0.34, 0.2, 0.34, skin, 3.28);
+  const lowerTorso = box(avatar, 1.25, 0.72, 0.62, shirt, 2.08);
+  const upperTorso = box(avatar, 1.42, 0.9, 0.68, shirt, 2.78);
+  const neck = box(avatar, 0.36, 0.3, 0.36, skin, 3.32);
   const head = box(avatar, 0.82, 0.82, 0.78, skin, 3.82);
   // Face details point toward negative Z.
   for (const x of [-0.19, 0.19]) {
@@ -112,25 +112,25 @@ try {
   const limbs = [];
   function makeLeg(x) {
     const hip = new THREE.Group(); hip.position.set(x,1.78,0); avatar.add(hip);
-    sphere(hip,0.22,jointMat,[0,0,0]);
-    box(hip,0.48,0.72,0.48,pants,-0.43);
+    sphere(hip,0.13,pants,[0,0,0]);
+    box(hip,0.48,0.86,0.48,pants,-0.42);
     const knee = new THREE.Group(); knee.position.y = -0.82; hip.add(knee);
-    sphere(knee,0.19,jointMat,[0,0,0]);
-    box(knee,0.43,0.72,0.44,pants,-0.4);
+    sphere(knee,0.12,pants,[0,0,0]);
+    box(knee,0.43,0.86,0.44,pants,-0.4);
     const ankle = new THREE.Group(); ankle.position.y=-0.8; knee.add(ankle);
-    sphere(ankle,0.14,jointMat,[0,0,0]);
+    sphere(ankle,0.09,pants,[0,0,0]);
     box(ankle,0.48,0.22,0.68,pants,-0.12).position.z=-0.08;
     limbs.push({hip,knee,side:x<0?-1:1,leg:true});
   }
   function makeArm(x) {
     const shoulder = new THREE.Group(); shoulder.position.set(x,3.08,0); avatar.add(shoulder);
-    sphere(shoulder,0.22,jointMat,[0,0,0]);
-    box(shoulder,0.43,0.65,0.46,shirt,-0.39);
+    sphere(shoulder,0.13,shirt,[0,0,0]);
+    box(shoulder,0.43,0.78,0.46,shirt,-0.38);
     const elbow = new THREE.Group(); elbow.position.y=-0.76; shoulder.add(elbow);
-    sphere(elbow,0.17,jointMat,[0,0,0]);
-    box(elbow,0.38,0.62,0.4,skin,-0.36);
+    sphere(elbow,0.1,skin,[0,0,0]);
+    box(elbow,0.38,0.78,0.4,skin,-0.36);
     const wrist = new THREE.Group(); wrist.position.y=-0.72; elbow.add(wrist);
-    sphere(wrist,0.13,jointMat,[0,0,0]);
+    sphere(wrist,0.08,skin,[0,0,0]);
     box(wrist,0.38,0.28,0.4,skin,-0.13);
     limbs.push({hip:shoulder,knee:elbow,side:x<0?-1:1,leg:false});
   }
