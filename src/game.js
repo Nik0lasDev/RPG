@@ -392,15 +392,60 @@ try {
   addEventListener("keydown", keyDown);
   addEventListener("keyup", keyUp);
   const punchArm = limbs.find(limb => !limb.leg && limb.side === 1);
+  const xpFill = document.querySelector("#xp-fill");
+  const xpValue = document.querySelector("#xp-value");
+  const levelValue = document.querySelector("#level-value");
+  const energyFill = document.querySelector("#energy-fill");
+  const energyValue = document.querySelector("#energy-value");
+  let xp = 0;
+  let level = 1;
+  let energy = 100;
   let punchTime = 0;
   let dummyHitTime = 0;
-  const punchDuration = 0.28;
+  let cameraShake = 0;
+  const punchDuration = 0.78;
+  const chargeDuration = 0.42;
+  const punchCost = 9;
+  const shockwaves = [];
+  const shockwaveGeometry = new THREE.TorusGeometry(0.58, 0.065, 7, 20);
+  function requiredXp() { return 100 + (level - 1) * 50; }
+  function refreshProgress() {
+    const needed = requiredXp();
+    xpFill.style.width = `${Math.min(100, xp / needed * 100)}%`;
+    xpValue.textContent = `${xp} / ${needed}`;
+    levelValue.textContent = String(level);
+    energyFill.style.width = `${energy}%`;
+    energyValue.textContent = `${Math.ceil(energy)} / 100`;
+  }
+  function gainPunchXp() {
+    xp += 20;
+    while (xp >= requiredXp()) {
+      xp -= requiredXp();
+      level += 1;
+      cameraShake = Math.max(cameraShake, 0.28 + level * 0.025);
+    }
+    refreshProgress();
+  }
+  function createShockwave() {
+    const strength = 1 + (level - 1) * 0.16;
+    const material = new THREE.MeshBasicMaterial({
+      color: level >= 5 ? 0x9beaff : 0xffffff,
+      transparent: true,
+      opacity: 0.82,
+      depthWrite: false
+    });
+    const wave = new THREE.Mesh(shockwaveGeometry, material);
+    wave.position.set(0, 2.05, -1.12);
+    wave.rotation.y = Math.PI / 2;
+    wave.scale.setScalar(0.45);
+    avatar.add(wave);
+    shockwaves.push({ mesh: wave, material, age: 0, duration: 0.38 + Math.min(level, 10) * 0.025, strength });
+  }
   function punch() {
-    if (isPaused || punchTime > 0) return;
+    if (isPaused || punchTime > 0 || energy < punchCost) return;
+    energy = Math.max(0, energy - punchCost);
     punchTime = punchDuration;
-    const dx = dummyX - avatar.position.x;
-    const dz = dummyZ - avatar.position.z;
-    if (Math.hypot(dx, dz) < 4.2) dummyHitTime = 0.22;
+    gainPunchXp();
   }
   renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
   renderer.domElement.addEventListener("pointerdown", e => {
@@ -428,7 +473,33 @@ try {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
-    if (punchTime > 0) punchTime = Math.max(0, punchTime - dt);
+    if (!isPaused) energy = Math.min(100, energy + 13 * dt);
+    if (punchTime > 0) {
+      const previousTime = punchTime;
+      punchTime = Math.max(0, punchTime - dt);
+      const elapsed = punchDuration - previousTime;
+      if (previousTime > chargeDuration && punchTime <= chargeDuration) {
+        const dx = dummyX - avatar.position.x;
+        const dz = dummyZ - avatar.position.z;
+        if (Math.hypot(dx, dz) < 4.8) dummyHitTime = 0.22;
+        createShockwave();
+        cameraShake = Math.max(cameraShake, 0.12 + level * 0.055);
+      }
+    }
+    if (!isPaused) refreshProgress();
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const effect = shockwaves[i];
+      effect.age += dt;
+      const progress = Math.min(1, effect.age / effect.duration);
+      const scale = 0.45 + progress * (1.7 + effect.strength * 0.32);
+      effect.mesh.scale.setScalar(scale);
+      effect.material.opacity = 0.82 * (1 - progress);
+      if (progress >= 1) {
+        avatar.remove(effect.mesh);
+        effect.material.dispose();
+        shockwaves.splice(i, 1);
+      }
+    }
     if (dummyHitTime > 0) {
       dummyHitTime = Math.max(0, dummyHitTime - dt);
       dummy.rotation.x = -Math.sin((dummyHitTime / 0.22) * Math.PI) * 0.12;
@@ -469,9 +540,14 @@ try {
     // The avatar's front is local -Z. A positive X rotation swings the
     // downward arm forward, rather than behind the character.
     if (punchArm) {
-      const progress = punchTime > 0 ? 1 - punchTime / punchDuration : 1;
-      const swing = punchTime > 0 ? Math.sin(progress * Math.PI) : 0;
-      punchArm.hip.rotation.x = 1.85 * swing;
+      const elapsed = punchDuration - punchTime;
+      const preparation = Math.min(1, elapsed / chargeDuration);
+      const strikeProgress = Math.max(0, Math.min(1, (elapsed - chargeDuration) / (punchDuration - chargeDuration)));
+      const preparationPose = -0.55 * preparation;
+      const strikePose = Math.sin(strikeProgress * Math.PI) * (1.85 + Math.min(level - 1, 12) * 0.13);
+      punchArm.hip.rotation.x = punchTime > 0
+        ? (elapsed < chargeDuration ? preparationPose : strikePose)
+        : THREE.MathUtils.damp(punchArm.hip.rotation.x, 0, 12, dt);
     }
     // Keep the character on generated island cells; the surrounding ocean is not walkable.
     const supportingSurface = surfaceAt(avatar.position.x, avatar.position.z);
@@ -499,8 +575,12 @@ try {
 
     target.set(avatar.position.x,avatar.position.y+1.7,avatar.position.z);
     const horizontal=Math.cos(pitch)*distance;
-    camera.position.set(target.x+Math.sin(yaw)*horizontal,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*horizontal);
-    camera.lookAt(target);
+    const shake = cameraShake > 0 ? cameraShake : 0;
+    if (!isPaused) cameraShake = Math.max(0, cameraShake - dt * 1.8);
+    const shakeX = shake ? (Math.random() - 0.5) * shake * 0.42 : 0;
+    const shakeY = shake ? (Math.random() - 0.5) * shake * 0.32 : 0;
+    camera.position.set(target.x+Math.sin(yaw)*horizontal+shakeX,target.y+Math.sin(pitch)*distance+shakeY,target.z+Math.cos(yaw)*horizontal);
+    camera.lookAt(target.x+shakeX*0.35,target.y+shakeY*0.35,target.z);
     renderer.render(scene,camera);
   }
   animate();
