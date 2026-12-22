@@ -935,7 +935,8 @@ try {
       return {
         level: THREE.MathUtils.clamp(savedLevel, 1, 100000),
         xp: THREE.MathUtils.clamp(savedXp, 0, 100000000),
-        weights: saved.weights === true
+        weights: saved.weights === true,
+        equippedWeights: typeof saved.equippedWeights === "boolean" ? saved.equippedWeights : saved.weights === true
       };
     } catch {
       return { xp: 0, level: 1, weights: false };
@@ -945,11 +946,12 @@ try {
   let xp = savedProgress.xp;
   let level = savedProgress.level;
   let hasWeights = savedProgress.weights;
-  trainingWeights.visible = hasWeights;
+  let weightsEquipped = hasWeights && savedProgress.equippedWeights;
+  trainingWeights.visible = weightsEquipped;
   let energy = 100;
   function savePlayerProgress() {
     try {
-      localStorage.setItem(progressStorageKey, JSON.stringify({ level, xp, weights: hasWeights }));
+      localStorage.setItem(progressStorageKey, JSON.stringify({ level, xp, weights: hasWeights, equippedWeights: weightsEquipped }));
     } catch {
       // Progress remains playable if browser storage is disabled or full.
     }
@@ -973,7 +975,7 @@ try {
     energyValue.textContent = `${Math.ceil(energy)} / 100`;
   }
   function gainPunchXp(amount = 20) {
-    const awardedXp = Math.round(amount * (hasWeights ? 2.5 : 1));
+    const awardedXp = Math.round(amount * (weightsEquipped ? 2.5 : 1));
     xp += awardedXp;
     while (xp >= requiredXp()) {
       xp -= requiredXp();
@@ -1049,7 +1051,8 @@ try {
       return;
     }
     if (!hasWeights) {
-      hasWeights = true; trainingWeights.visible = true; savePlayerProgress();
+      hasWeights = true; weightsEquipped = true; trainingWeights.visible = true; savePlayerProgress();
+      refreshEquipment();
     }
     if (!kaioTraining.accepted && !kaioTraining.completed) {
       kaioTraining.accepted = true; saveKaioTraining();
@@ -1194,6 +1197,39 @@ try {
   }, {passive:true});
 
   // Ability progression and player-selected energy color.
+  const equipmentToggle = document.querySelector("#equipment-toggle");
+  const equipmentMenu = document.querySelector("#equipment-menu");
+  const equipmentClose = document.querySelector("#equipment-close");
+  const weightsToggle = document.querySelector("#weights-toggle");
+  const weightsDescription = document.querySelector("#weights-description");
+  const equipmentStatus = document.querySelector("#equipment-status");
+  function setEquipmentOpen(open) {
+    equipmentMenu.inert = !open;
+    equipmentMenu.setAttribute("aria-hidden", String(!open));
+    equipmentToggle.setAttribute("aria-expanded", String(open));
+  }
+  function refreshEquipment() {
+    weightsToggle.disabled = !hasWeights;
+    weightsToggle.textContent = !hasWeights ? "AINDA NÃO OBTIDO" : (weightsEquipped ? "DESEQUIPAR" : "EQUIPAR");
+    weightsToggle.setAttribute("aria-pressed", String(weightsEquipped));
+    weightsDescription.textContent = hasWeights
+      ? "Aumenta em 2,5× o XP recebido enquanto estiver equipado."
+      : "Receba os pesos com o Senhor Kaio a partir do nível 15.";
+    equipmentStatus.textContent = !hasWeights
+      ? "Este item ainda não foi obtido."
+      : (weightsEquipped ? "Pesos equipados: bônus de XP ativo." : "Pesos guardados: bônus de XP desativado.");
+  }
+  equipmentToggle.addEventListener("click", () => setEquipmentOpen(equipmentMenu.inert));
+  equipmentClose.addEventListener("click", () => setEquipmentOpen(false));
+  weightsToggle.addEventListener("click", () => {
+    if (!hasWeights) return;
+    weightsEquipped = !weightsEquipped;
+    trainingWeights.visible = weightsEquipped;
+    savePlayerProgress();
+    refreshEquipment();
+  });
+  refreshEquipment();
+
   const abilitiesToggle = document.querySelector("#abilities-toggle");
   const abilitiesMenu = document.querySelector("#abilities-menu");
   const abilitiesClose = document.querySelector("#abilities-close");
