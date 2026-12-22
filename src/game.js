@@ -384,6 +384,44 @@ try {
   const spawnPosition = new THREE.Vector3(0, 0.5575, 0);
   avatar.position.copy(spawnPosition);
   scene.add(avatar);
+  // Quest NPCs and their island encounters.
+  const questDefinitions = [
+    { id: "island-1", island: 0, name: "Kaio", title: "Ameaça nas nuvens", enemy: "Saqueador", hp: 110, reward: 180, color: 0x9a513b, offset: [14, 2] },
+    { id: "island-2", island: 1, name: "Mestre Ryo", title: "Prova de força", enemy: "Guardião de Pedra", hp: 190, reward: 260, color: 0x777d83, offset: [-14, 2] },
+    { id: "island-3", island: 2, name: "Lina", title: "Perigo no santuário", enemy: "Sentinela", hp: 280, reward: 360, color: 0x397c9e, offset: [2, -14] },
+    { id: "island-4", island: 3, name: "Ancião Kaito", title: "O desafio final", enemy: "Colosso Celeste", hp: 520, reward: 650, color: 0x8a4e9f, offset: [-2, 16], boss: true }
+  ];
+  const questCharacters = questDefinitions.map(q => {
+    const island = islandDefinitions[q.island];
+    const npc = new THREE.Group();
+    const cloth = new THREE.MeshStandardMaterial({ color: [0x3f8fbd,0x8e70bd,0x4d9b75,0xc39a4c][q.island], roughness: 0.9 });
+    addCube(0, 2, 0, 1.05, 1.5, 0.72, cloth, npc);
+    addCube(0, 3.15, 0, 0.82, 0.82, 0.76, skin, npc);
+    addCube(0, 3.65, 0.02, 0.9, 0.22, 0.84, hairMat, npc);
+    addCube(-0.2, 3.2, -0.39, 0.09, 0.09, 0.035, faceMat, npc);
+    addCube(0.2, 3.2, -0.39, 0.09, 0.09, 0.035, faceMat, npc);
+    const marker = new THREE.Group();
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xffd34e });
+    addCube(0, 0, 0, 0.22, 0.78, 0.22, markerMat, marker);
+    addCube(0, -0.52, 0, 0.22, 0.22, 0.22, markerMat, marker);
+    marker.position.y = 4.6; npc.add(marker);
+    npc.position.set(island.x, surfaceAt(island.x, island.z) ?? island.height, island.z);
+    scene.add(npc);
+    const enemy = new THREE.Group();
+    const enemyMat = new THREE.MeshStandardMaterial({ color: q.color, roughness: 0.86 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x252d38, roughness: 0.9 });
+    const s = q.boss ? 1.65 : 1;
+    addCube(0, 1.8*s, 0, 1.25*s, 1.6*s, 0.82*s, enemyMat, enemy);
+    addCube(0, 2.95*s, 0, 1.02*s, 1.02*s, 0.9*s, enemyMat, enemy);
+    addCube(-0.23*s, 3.05*s, -0.47*s, 0.13*s, 0.13*s, 0.06, dark, enemy);
+    addCube(0.23*s, 3.05*s, -0.47*s, 0.13*s, 0.13*s, 0.06, dark, enemy);
+    for (const side of [-1,1]) addCube(side*0.8*s, 1.9*s, 0, 0.42*s, 1.4*s, 0.48*s, enemyMat, enemy);
+    const hpFill = addCube(0, 4*s, -0.08, 1.8*s, 0.1, 0.05, new THREE.MeshBasicMaterial({color:0xf04455}), enemy);
+    const ex = island.x + q.offset[0], ez = island.z + q.offset[1];
+    enemy.position.set(ex, surfaceAt(ex, ez) ?? island.height, ez);
+    enemy.visible = false; scene.add(enemy);
+    return {...q, npc, marker, enemy, npcX:island.x, npcZ:island.z, enemyX:ex, enemyZ:ez, hpFill, currentHp:q.hp, defeated:false};
+  });
 
   // Orbit camera and keyboard movement.
   const keys = new Set();
