@@ -4,8 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#a9d8e8">
-  <title>Teste de Kamehameha — Protótipo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Teste de Kamehameha — Mundo 3D</title>
+  <link rel="stylesheet" href="./src/styles.css?v=3d-2">
+  <script>
+    // Remove service workers and cached assets left by the previous game.
+    (async () => {
+      if (!("serviceWorker" in navigator)) return;
+      const marker = "tk-cleanup-3d-v1";
+      if (sessionStorage.getItem(marker)) return;
+      try {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map(registration => registration.unregister()));
+        if ("caches" in window) {
+          const names = await caches.keys();
+          await Promise.all(names.map(name => caches.delete(name)));
+        }
+        sessionStorage.setItem(marker, "1");
+        if (registrations.length) location.reload();
+      } catch (error) {
+        console.warn("Cache cleanup skipped:", error);
+      }
+    })();
+  </script>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
   </script>
@@ -17,6 +40,6 @@
     <div id="status" role="status">Carregando mundo…</div>
     <div id="error" hidden></div>
   </main>
-  <script type="module" src="./src/game.js"></script>
+  <script type="module" src="./src/game.js?v=3d-2"></script>
 </body>
 </html>
