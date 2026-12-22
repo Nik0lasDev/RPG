@@ -722,8 +722,9 @@ try {
       activeQuestId=q.id; q.currentHp=q.hp; q.defeated=false; q.enemy.visible=true; q.hpFill.scale.x=1; q.hpFill.position.x=0;
       message="Missão aceita: "+q.enemyName+"."; saveQuests();
     } else if (q.defeated) {
-      completedQuestIds.push(q.id); activeQuestId=null; q.enemy.visible=false; gainPunchXp(q.reward);
-      message="Missão concluída! +"+q.reward+" XP."; saveQuests();
+      completedQuestIds.push(q.id); activeQuestId=null; q.enemy.visible=false;
+      const awardedXp = gainPunchXp(q.reward);
+      message="Missão concluída! +"+awardedXp+" XP."; saveQuests();
     } else message="Ainda falta derrotar "+q.enemyName+".";
     refreshQuestPanel(); questDescription.textContent=message;
   }
@@ -1004,7 +1005,11 @@ try {
       energy = Math.min(100, energy + 13 * dt);
       if (kaiokenActive) {
         energy = Math.max(0, energy - 16 * dt);
-        if (energy <= 0) { kaiokenActive = false; refreshAbilities(); }
+        if (energy <= 0) {
+          kaiokenActive = false;
+          if (!kaioTraining.completed) kaioTrainingTime = 0;
+          refreshAbilities(); refreshQuestPanel();
+        }
       }
       if (kaioTraining.accepted && !kaioTraining.completed && kaiokenActive) {
         kaioTrainingTime += dt;
