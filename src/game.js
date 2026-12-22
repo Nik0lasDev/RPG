@@ -120,6 +120,12 @@ try {
   hairBox(0.28, 0.19, 0.18, 0.12, 4.01, -0.45);
   hairBox(0.18, 0.42, 0.72, -0.43, 3.83, 0);
   hairBox(0.18, 0.34, 0.72, 0.43, 3.87, 0);
+  // Back of the hairstyle: layered rectangular locks covering the rear of the head.
+  hairBox(0.3, 0.34, 0.18, -0.25, 3.78, 0.45);
+  hairBox(0.3, 0.4, 0.18, 0.06, 3.81, 0.45);
+  hairBox(0.3, 0.32, 0.18, 0.34, 3.76, 0.45);
+  hairBox(0.42, 0.16, 0.18, -0.18, 3.53, 0.45);
+  hairBox(0.42, 0.16, 0.18, 0.22, 3.55, 0.45);
   for (const x of [-0.19, 0.19]) {
     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.025), faceMat);
     eye.position.set(x,3.76,-0.405); avatar.add(eye);
