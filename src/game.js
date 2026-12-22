@@ -134,7 +134,8 @@ try {
   }
   makeLeg(-0.36); makeLeg(0.36);
   makeArm(-0.91); makeArm(0.91);
-  avatar.position.set(0,0.5575,1.5);
+  const spawnPosition = new THREE.Vector3(0, 0.5575, 0);
+  avatar.position.copy(spawnPosition);
   scene.add(avatar);
 
   // Orbit camera and keyboard movement.
@@ -168,7 +169,7 @@ try {
   pauseToggle.addEventListener("click", () => setPaused(!isPaused));
   resumeButton.addEventListener("click", () => setPaused(false));
   resetButton.addEventListener("click", () => {
-    avatar.position.set(0, 0.5575, 1.5);
+    avatar.position.copy(spawnPosition);
     avatar.rotation.set(0, 0, 0);
     grounded = true;
     verticalVelocity = 0;
