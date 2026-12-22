@@ -488,6 +488,9 @@ try {
   const pauseToggle = document.querySelector("#pause-toggle");
   const resumeButton = document.querySelector("#resume-game");
   const resetButton = document.querySelector("#reset-player");
+  const sprintButton = document.querySelector("#sprint-button");
+  let sprintRequested = false;
+  let isSprinting = false;
   let isPaused = false;
   let yaw = 0.42, pitch = 0.3, distance = 14;
   let dragging = false, lastX = 0, lastY = 0;
@@ -515,6 +518,10 @@ try {
   function setPaused(paused) {
     isPaused = paused;
     keys.clear();
+    sprintRequested = false;
+    isSprinting = false;
+    sprintButton.setAttribute("aria-pressed", "false");
+    sprintButton.textContent = "CORRER";
     dragging = false;
     pauseMenu.inert = !paused;
     pauseMenu.setAttribute("aria-hidden", String(!paused));
@@ -527,6 +534,22 @@ try {
 
   pauseToggle.addEventListener("click", () => setPaused(!isPaused));
   resumeButton.addEventListener("click", () => setPaused(false));
+  const stopSprint = () => {
+    sprintRequested = false;
+    sprintButton.setAttribute("aria-pressed", "false");
+    sprintButton.textContent = "CORRER";
+  };
+  sprintButton.addEventListener("pointerdown", event => {
+    if (isPaused) return;
+    event.preventDefault();
+    sprintRequested = true;
+    sprintButton.setPointerCapture(event.pointerId);
+    sprintButton.setAttribute("aria-pressed", "true");
+    sprintButton.textContent = "CORRENDO";
+  });
+  sprintButton.addEventListener("pointerup", stopSprint);
+  sprintButton.addEventListener("pointercancel", stopSprint);
+  sprintButton.addEventListener("lostpointercapture", stopSprint);
   resetButton.addEventListener("click", () => {
     avatar.position.copy(spawnPosition);
     avatar.rotation.set(0, 0, 0);
@@ -548,11 +571,12 @@ try {
       e.preventDefault();
       return;
     }
-    if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
+    if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","ControlLeft","ControlRight"].includes(e.code)) e.preventDefault();
     if (e.code === "KeyF" && !e.repeat) fireKi();
     if (e.code === "KeyG" && !e.repeat) startKameCharge();
     if (e.code === "KeyV" && !e.repeat) toggleFlight();
     if (e.code === "KeyR" && !e.repeat) toggleKaioken();
+    if ((e.code === "ControlLeft" || e.code === "ControlRight") && !e.repeat) sprintRequested = true;
     if (e.code === "KeyE" && !e.repeat) { e.preventDefault(); interactWithQuestNpc(); }
     if (e.code === "Space" && !e.repeat && grounded) {
       grounded = false;
@@ -560,7 +584,13 @@ try {
     }
     keys.add(e.code);
   };
-  const keyUp = e => { keys.delete(e.code); if (e.code === "KeyG") releaseKameCharge(); };
+  const keyUp = e => {
+    keys.delete(e.code);
+    if (e.code === "KeyG") releaseKameCharge();
+    if (e.code === "ControlLeft" || e.code === "ControlRight") {
+      if (!keys.has("ControlLeft") && !keys.has("ControlRight")) stopSprint();
+    }
+  };
   addEventListener("keydown", keyDown);
   addEventListener("keyup", keyUp);
   const punchArm = limbs.find(limb => !limb.leg && limb.side === 1);
@@ -1002,7 +1032,15 @@ try {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
     if (!isPaused) {
+      const hasMoveInput = ["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].some(code => keys.has(code));
+      isSprinting = sprintRequested && !isFlying && hasMoveInput && energy > 0;
       energy = Math.min(100, energy + 13 * dt);
+      if (isSprinting) energy = Math.max(0, energy - 24 * dt);
+      if (energy <= 0 && isSprinting) {
+        isSprinting = false;
+        if (!keys.has("ControlLeft") && !keys.has("ControlRight")) stopSprint();
+      }
+      sprintButton.disabled = energy <= 0;
       if (kaiokenActive) {
         energy = Math.max(0, energy - 16 * dt);
         if (energy <= 0) {
@@ -1055,6 +1093,8 @@ try {
       }
     }
     if (!isPaused) refreshProgress();
+    sprintButton.classList.toggle("sprinting", isSprinting);
+    sprintButton.disabled = energy <= 0;
     refreshAbilities();
     if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
     for (let i = abilityProjectiles.length - 1; i >= 0; i--) {
@@ -1139,7 +1179,7 @@ try {
     if(keys.has("KeyD")||keys.has("ArrowRight")) move.add(right);
     if(keys.has("KeyA")||keys.has("ArrowLeft")) move.sub(right);
     if(move.lengthSq()>0) {
-      move.normalize().multiplyScalar((isFlying ? flightSpeed : 7)*dt);
+      move.normalize().multiplyScalar((isFlying ? flightSpeed : (isSprinting ? 12 : 7))*dt);
       const nextX = avatar.position.x + move.x;
       const nextZ = avatar.position.z + move.z;
       const collidesAt = (x, z) => treeColliders.some(tree =>
