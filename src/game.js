@@ -590,29 +590,32 @@ try {
     const isBeam = kind === "kame";
     const power = isBeam ? 1 + charge / 1.4 * 2.2 : 1;
     const forward = new THREE.Vector3(-Math.sin(avatar.rotation.y), 0, -Math.cos(avatar.rotation.y));
-    const beamLength = 2.6 + charge * 5.5;
     let projectile;
     let geometry;
     let material;
     let innerGeometry = null;
     let innerMaterial = null;
+    const beamLength = 34 + charge * 12;
     if (isBeam) {
       projectile = new THREE.Group();
-      geometry = new THREE.CylinderGeometry(0.42 * power, 0.7 * power, beamLength, 32, 1, true);
+      geometry = new THREE.CylinderGeometry(0.48 * power, 0.78 * power, 1, 32, 1, true);
       material = new THREE.MeshBasicMaterial({
         color: abilityColor.clone(), map: beamTexture, transparent: true,
         opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false,
         side: THREE.DoubleSide
       });
-      const outer = new THREE.Mesh(geometry, material);
-      projectile.add(outer);
-      innerGeometry = new THREE.CylinderGeometry(0.16 * power, 0.28 * power, beamLength * 1.005, 20, 1, true);
+      projectile.add(new THREE.Mesh(geometry, material));
+      innerGeometry = new THREE.CylinderGeometry(0.18 * power, 0.3 * power, 1.005, 20, 1, true);
       innerMaterial = new THREE.MeshBasicMaterial({
         color: 0xffffff, transparent: true, opacity: 0.94,
         blending: THREE.AdditiveBlending, depthWrite: false
       });
       projectile.add(new THREE.Mesh(innerGeometry, innerMaterial));
       projectile.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+      projectile.scale.set(1, beamLength, 1);
+      projectile.position.copy(avatar.position)
+        .add(new THREE.Vector3(0, 2.65, 0))
+        .addScaledVector(forward, 0.9 + beamLength * 0.5);
     } else {
       geometry = new THREE.SphereGeometry(0.48, 16, 12);
       material = new THREE.MeshBasicMaterial({
@@ -620,16 +623,18 @@ try {
         blending: THREE.AdditiveBlending, depthWrite: false
       });
       projectile = new THREE.Mesh(geometry, material);
+      projectile.position.copy(avatar.position)
+        .add(new THREE.Vector3(0, 2.45, 0))
+        .addScaledVector(forward, 1.35);
     }
-    projectile.position.copy(avatar.position).add(new THREE.Vector3(0, 2.45, 0)).addScaledVector(forward, isBeam ? beamLength * 0.48 : 1.35);
     scene.add(projectile);
     abilityProjectiles.push({
       mesh: projectile, material, geometry, innerMaterial, innerGeometry,
-      // Keep the beam on screen longer: slower travel and a much longer range.
-      direction: forward, speed: isBeam ? 24 + charge * 8 : 34,
-      distance: 0, maxDistance: isBeam ? 125 + charge * 45 : 62,
+      direction: forward, speed: isBeam ? 0 : 34,
+      distance: 0, maxDistance: isBeam ? beamLength : 62,
       radius: isBeam ? 1.2 * power : 0.75, kind, charge,
-      hit: false, lingerTime: 0
+      hit: false, lingerTime: isBeam ? 2.6 : 0,
+      beamLength, power
     });
     cameraShake = Math.max(cameraShake, isBeam ? 0.22 + charge * 0.12 : 0.1);
   }
@@ -714,30 +719,40 @@ try {
     if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
     for (let i = abilityProjectiles.length - 1; i >= 0; i--) {
       const shot = abilityProjectiles[i];
-      if (shot.hit && shot.kind === "kame") {
-        shot.lingerTime -= dt;
+      if (shot.kind === "kame") {
+        shot.lingerTime = Math.max(0, shot.lingerTime - dt);
+        const shrink = shot.lingerTime / 2.6;
+        const currentLength = shot.beamLength * shrink;
+        const forward = new THREE.Vector3(-Math.sin(avatar.rotation.y), 0, -Math.cos(avatar.rotation.y));
+        shot.direction.copy(forward);
+        shot.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+        shot.mesh.scale.set(shrink, currentLength, shrink);
+        shot.mesh.position.copy(avatar.position)
+          .add(new THREE.Vector3(0, 2.65, 0))
+          .addScaledVector(forward, 0.9 + currentLength * 0.5);
+        beamTexture.offset.y = (beamTexture.offset.y - dt * 2.8) % 1;
+        shot.mesh.scale.x *= 1 + Math.sin(clock.elapsedTime * 24) * 0.035;
+        shot.mesh.scale.z *= 1 + Math.cos(clock.elapsedTime * 21) * 0.035;
       } else {
         const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);
         shot.mesh.position.addScaledVector(shot.direction, step);
         shot.distance += step;
       }
-      if (shot.kind === "kame") {
-        beamTexture.offset.y = (beamTexture.offset.y - dt * 2.8) % 1;
-        shot.mesh.scale.x = 1 + Math.sin(clock.elapsedTime * 24) * 0.035;
-        shot.mesh.scale.z = 1 + Math.cos(clock.elapsedTime * 21) * 0.035;
-      }
-      const hitDistance = Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ);
-      if (!shot.hit && hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {
+      const dx = dummyX - avatar.position.x;
+      const dz = dummyZ - avatar.position.z;
+      const alongBeam = dx * shot.direction.x + dz * shot.direction.z;
+      const sideDistance = Math.abs(dx * shot.direction.z - dz * shot.direction.x);
+      const beamActiveLength = shot.kind === "kame" ? shot.beamLength * (shot.lingerTime / 2.6) : 0;
+      const hitDummy = shot.kind === "kame"
+        ? alongBeam > 0.9 && alongBeam < 0.9 + beamActiveLength && sideDistance < 2.4 + shot.radius * (shot.lingerTime / 2.6) && dummyGround + 5.5 > avatar.position.y + 2.65 && dummyGround < avatar.position.y + 5.5
+        : Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ) < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround;
+      if (!shot.hit && hitDummy) {
         dummyHitTime = 0.22;
         gainPunchXp(shot.kind === "kame" ? Math.round(55 + shot.charge * 25) : 30);
-        if (shot.kind === "kame") {
-          shot.hit = true;
-          shot.lingerTime = 2.5;
-        } else {
-          shot.distance = shot.maxDistance;
-        }
+        shot.hit = true;
+        if (shot.kind !== "kame") shot.distance = shot.maxDistance;
       }
-      if ((shot.kind === "kame" && shot.hit && shot.lingerTime <= 0) || shot.distance >= shot.maxDistance) {
+      if ((shot.kind === "kame" && shot.lingerTime <= 0) || (shot.kind !== "kame" && shot.distance >= shot.maxDistance)) {
         scene.remove(shot.mesh);
         shot.geometry.dispose();
         shot.material.dispose();
