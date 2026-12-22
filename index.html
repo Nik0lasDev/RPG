@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#a9d8e8">
+  <title>Teste de Kamehameha — Protótipo 3D</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <main id="game" aria-label="Mundo 3D">
+    <div class="brand"><span class="brand-mark"></span><span>WORLD TEST</span></div>
+    <div class="help">WASD mover <i>•</i> Arraste para olhar <i>•</i> Scroll para zoom</div>
+    <div id="status" role="status">Carregando mundo…</div>
+    <div id="error" hidden></div>
+  </main>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
