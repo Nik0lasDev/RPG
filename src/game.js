@@ -489,6 +489,7 @@ try {
     if (e.code === "KeyF" && !e.repeat) fireKi();
     if (e.code === "KeyG" && !e.repeat) startKameCharge();
     if (e.code === "KeyV" && !e.repeat) toggleFlight();
+    if (e.code === "KeyE" && !e.repeat) { e.preventDefault(); interactWithQuestNpc(); }
     if (e.code === "Space" && !e.repeat && grounded) {
       grounded = false;
       verticalVelocity = jumpSpeed;
@@ -558,6 +559,56 @@ try {
     }
     savePlayerProgress();
     refreshProgress();
+  }
+  const questPanel = document.querySelector("#quest-panel");
+  const questNpcName = document.querySelector("#quest-npc-name");
+  const questTitle = document.querySelector("#quest-title");
+  const questDescription = document.querySelector("#quest-description");
+  const questStorageKey = "teste-de-kamehameha:quests:v1";
+  let completedQuestIds = [], activeQuestId = null, nearbyQuestNpc = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(questStorageKey) || "{}");
+    completedQuestIds = Array.isArray(saved.completed) ? saved.completed.filter(id => questDefinitions.some(q => q.id === id)) : [];
+    activeQuestId = questDefinitions.some(q => q.id === saved.active) && !completedQuestIds.includes(saved.active) ? saved.active : null;
+  } catch { completedQuestIds = []; activeQuestId = null; }
+  const activeQuest = () => questCharacters.find(q => q.id === activeQuestId) ?? null;
+  function saveQuests() { try { localStorage.setItem(questStorageKey, JSON.stringify({active:activeQuestId,completed:completedQuestIds})); } catch { /* Optional persistence. */ } }
+  function refreshQuestPanel() {
+    const q = nearbyQuestNpc || activeQuest(); questPanel.hidden = !q; if (!q) return;
+    questNpcName.textContent = nearbyQuestNpc ? q.name : "MISSÃO ATIVA"; questTitle.textContent = q.title;
+    if (completedQuestIds.includes(q.id)) questDescription.textContent = "Missão concluída. Obrigado pela ajuda!";
+    else if (activeQuestId === q.id) questDescription.textContent = q.defeated ? "Inimigo derrotado! Volte ao NPC e pressione E para receber a recompensa." : q.objective + " (" + q.currentHp + "/" + q.hp + " HP)";
+    else if (activeQuestId) questDescription.textContent = "Conclua sua missão atual antes de aceitar outra.";
+    else questDescription.textContent = q.objective + " Pressione E para aceitar.";
+    questPanel.classList.toggle("quest-nearby", Boolean(nearbyQuestNpc));
+  }
+  function interactWithQuestNpc() {
+    if (!nearbyQuestNpc) return; const q = nearbyQuestNpc; let message;
+    if (completedQuestIds.includes(q.id)) message = "Você já concluiu esta missão.";
+    else if (activeQuestId && activeQuestId !== q.id) message = "Conclua a missão atual antes de aceitar outra.";
+    else if (activeQuestId !== q.id) {
+      activeQuestId=q.id; q.currentHp=q.hp; q.defeated=false; q.enemy.visible=true; q.hpFill.scale.x=1; q.hpFill.position.x=0;
+      message="Missão aceita: "+q.enemy+"."; saveQuests();
+    } else if (q.defeated) {
+      completedQuestIds.push(q.id); activeQuestId=null; q.enemy.visible=false; gainPunchXp(q.reward);
+      message="Missão concluída! +"+q.reward+" XP."; saveQuests();
+    } else message="Ainda falta derrotar "+q.enemy+".";
+    refreshQuestPanel(); questDescription.textContent=message;
+  }
+  function damageQuestEnemy(amount) {
+    const q=activeQuest(); if(!q||q.defeated||!q.enemy.visible) return false;
+    q.currentHp=Math.max(0,q.currentHp-amount); const ratio=q.currentHp/q.hp; const size=q.boss?1.65:1;
+    q.hpFill.scale.x=ratio; q.hpFill.position.x=-(1-ratio)*0.9*size;
+    if(q.currentHp<=0){q.defeated=true;q.enemy.visible=false;} refreshQuestPanel(); return true;
+  }
+  function questEnemyHitByShot(shot) {
+    const q=activeQuest(); if(!q||q.defeated||!q.enemy.visible) return false;
+    if(shot.kind==="kame"){
+      const dx=q.enemyX-avatar.position.x,dz=q.enemyZ-avatar.position.z;
+      const along=dx*shot.direction.x+dz*shot.direction.z,side=Math.abs(dx*shot.direction.z-dz*shot.direction.x);
+      return along>0.9&&along<0.9+shot.beamLength*(shot.lingerTime/2.6)&&side<2.8+shot.radius*(shot.lingerTime/2.6)&&q.enemy.position.y+6>avatar.position.y+2.65&&q.enemy.position.y<avatar.position.y+7;
+    }
+    return Math.hypot(shot.mesh.position.x-q.enemyX,shot.mesh.position.z-q.enemyZ)<2.8+shot.radius&&shot.mesh.position.y>q.enemy.position.y&&shot.mesh.position.y<q.enemy.position.y+7;
   }
   function createShockwave() {
     const strength = 1 + (level - 1) * 0.16;
@@ -820,6 +871,12 @@ try {
           : 1;
         const hitDummy = distanceToDummy < 4.8 && facingDot > 0.35;
         if (hitDummy) dummyHitTime = 0.22;
+        const quest=activeQuest();
+        if(quest&&!quest.defeated){
+          const qx=quest.enemyX-avatar.position.x,qz=quest.enemyZ-avatar.position.z,qDistance=Math.hypot(qx,qz);
+          const qFacing=qDistance>0?(facingX*qx+facingZ*qz)/qDistance:1;
+          if(qDistance<5.8&&qFacing>0.35&&Math.abs(quest.enemy.position.y-avatar.position.y)<5) damageQuestEnemy(38);
+        }
         gainPunchXp(hitDummy ? 40 : 20);
         createShockwave();
         cameraShake = Math.max(cameraShake, 0.12 + level * 0.055);
@@ -857,11 +914,13 @@ try {
       const hitDummy = shot.kind === "kame"
         ? alongBeam > 0.9 && alongBeam < 0.9 + beamActiveLength && sideDistance < 2.4 + shot.radius * (shot.lingerTime / 2.6) && dummyGround + 5.5 > avatar.position.y + 2.65 && dummyGround < avatar.position.y + 5.5
         : Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ) < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround;
-      if (!shot.hit && hitDummy) {
-        dummyHitTime = 0.22;
-        gainPunchXp(shot.kind === "kame" ? Math.round(55 + shot.charge * 25) : 30);
-        shot.hit = true;
-        if (shot.kind !== "kame") shot.distance = shot.maxDistance;
+      const hitQuestEnemy=!shot.hit&&questEnemyHitByShot(shot);
+      if(!shot.hit&&hitDummy){
+        dummyHitTime=0.22;gainPunchXp(shot.kind==="kame"?Math.round(55+shot.charge*25):30);shot.hit=true;
+        if(shot.kind!=="kame")shot.distance=shot.maxDistance;
+      }else if(hitQuestEnemy){
+        damageQuestEnemy(shot.kind==="kame"?Math.round(90+shot.charge*55):48);shot.hit=true;
+        if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }
       if ((shot.kind === "kame" && shot.lingerTime <= 0) || (shot.kind !== "kame" && shot.distance >= shot.maxDistance)) {
         scene.remove(shot.mesh);
@@ -892,6 +951,10 @@ try {
       dummy.rotation.x = THREE.MathUtils.damp(dummy.rotation.x, 0, 10, dt);
     }
     if (!isPaused) {
+    nearbyQuestNpc=questCharacters.filter(q=>!completedQuestIds.includes(q.id))
+      .find(q=>Math.hypot(avatar.position.x-q.npcX,avatar.position.z-q.npcZ)<8)??null;
+    for(const q of questCharacters)q.marker.scale.setScalar(1+Math.sin(clock.elapsedTime*4)*0.08);
+    refreshQuestPanel();
     const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
     const move = new THREE.Vector3();
