@@ -136,7 +136,7 @@ try {
   }
   makeLeg(-0.36); makeLeg(0.36);
   makeArm(-0.91); makeArm(0.91);
-  avatar.position.set(0,0.5,4.1);
+  avatar.position.set(0,0.5575,1.5);
   scene.add(avatar);
 
   // Orbit camera and keyboard movement.
@@ -192,7 +192,16 @@ try {
     } else {
       for(const limb of limbs) { limb.hip.rotation.x=THREE.MathUtils.damp(limb.hip.rotation.x,0,9,dt); limb.knee.rotation.x=THREE.MathUtils.damp(limb.knee.rotation.x,0,9,dt); }
     }
-    target.set(avatar.position.x,2.0,avatar.position.z);
+    // Select the supporting surface from the character's world position.
+    // The spawn pad is higher than the surrounding baseplate.
+    const onSpawnPad =
+      Math.abs(avatar.position.x) <= 2.6 &&
+      Math.abs(avatar.position.z) <= 2.6;
+    const surfaceY = onSpawnPad ? 0.4775 : -0.12;
+    const desiredRootY = surfaceY + 0.08;
+    avatar.position.y = THREE.MathUtils.damp(avatar.position.y, desiredRootY, 18, dt);
+
+    target.set(avatar.position.x,avatar.position.y+1.7,avatar.position.z);
     const horizontal=Math.cos(pitch)*distance;
     camera.position.set(target.x+Math.sin(yaw)*horizontal,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*horizontal);
     camera.lookAt(target);
