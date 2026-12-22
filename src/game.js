@@ -5,9 +5,9 @@ const root = document.querySelector("#game");
 try {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xa9d8e8);
-  scene.fog = new THREE.Fog(0xa9d8e8, 95, 260);
+  scene.fog = new THREE.Fog(0xa9d8e8, 320, 720);
 
-  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 500);
+  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 1200);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -23,14 +23,14 @@ try {
   sun.position.set(-35, 65, 28);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
-  sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
+  sun.shadow.camera.left = -145; sun.shadow.camera.right = 145;
+  sun.shadow.camera.top = 145; sun.shadow.camera.bottom = -145;
   sun.shadow.normalBias = 0.035;
   scene.add(sun);
 
   // Cube-only island world: stepped terrain, a mountain ring and a surrounding ocean.
   const ocean = new THREE.Mesh(
-    new THREE.BoxGeometry(320, 0.5, 320),
+    new THREE.BoxGeometry(640, 0.5, 640),
     new THREE.MeshStandardMaterial({ color: 0x287fba, roughness: 0.32, metalness: 0.08 })
   );
   ocean.position.y = -0.37;
@@ -49,21 +49,21 @@ try {
   const surfaceHeights = new Map();
   const cellKey = (x, z) => `${x},${z}`;
   const mountainPeaks = [
-    { x: -20, z: -10, height: 7.5, radius: 6.5 },
-    { x: -12, z: 20, height: 8.5, radius: 6.8 },
-    { x: 8, z: 22, height: 9, radius: 7 },
-    { x: 22, z: 8, height: 8, radius: 6.5 },
-    { x: 19, z: -15, height: 9.5, radius: 7.2 },
-    { x: -3, z: -23, height: 8, radius: 6.5 }
+    { x: -60, z: -30, height: 18, radius: 20 },
+    { x: -36, z: 60, height: 20, radius: 21 },
+    { x: 24, z: 66, height: 21, radius: 22 },
+    { x: 66, z: 24, height: 19, radius: 20 },
+    { x: 57, z: -45, height: 22, radius: 22 },
+    { x: -9, z: -69, height: 18, radius: 20 }
   ];
-  for (let ix = -16; ix <= 16; ix++) {
-    for (let iz = -16; iz <= 16; iz++) {
+  for (let ix = -46; ix <= 46; ix++) {
+    for (let iz = -46; iz <= 46; iz++) {
       const x = ix * 2;
       const z = iz * 2;
       const distance = Math.hypot(x * 0.98, z * 1.04);
       const edgeNoise = Math.sin(ix * 1.73 + iz * 0.61) * 1.7 +
         Math.cos(iz * 1.31 - ix * 0.47) * 1.25;
-      const islandRadius = 29 + edgeNoise;
+      const islandRadius = 84 + edgeNoise * 1.8;
       if (distance > islandRadius) continue;
 
       const rolling = Math.max(0, Math.sin(ix * 0.72) * Math.cos(iz * 0.63) +
@@ -76,7 +76,7 @@ try {
         mountainHeight = Math.max(mountainHeight, influence * peak.height);
       }
       extraLayers += Math.floor(mountainHeight / 0.5);
-      const shoreline = distance > 24.5 + edgeNoise * 0.35;
+      const shoreline = distance > 69 + edgeNoise * 0.6;
       const mountain = mountainHeight > 1.2;
       const topY = 0.38 + extraLayers * 0.5;
       const topMaterial = mountain
@@ -132,10 +132,16 @@ try {
     return mesh;
   };
 
-  const treeSpots = [
-    [-14,-7],[-11,5],[-8,13],[-5,-13],[5,-15],[10,-8],[14,1],[8,12],
-    [0,17],[-17,3],[17,-5],[-2,8],[13,15],[-16,-15],[4,4],[-10,-2]
-  ];
+  const treeSpots = [];
+  for (let ix = -38; ix <= 38; ix += 6) {
+    for (let iz = -38; iz <= 38; iz += 6) {
+      const x = ix * 2 + ((iz * 7) % 5);
+      const z = iz * 2 + ((ix * 3) % 5);
+      const distance = Math.hypot(x, z);
+      const variation = Math.abs((ix * 17 + iz * 31) % 11);
+      if (distance > 10 && distance < 72 && variation > 2) treeSpots.push([x, z]);
+    }
+  }
   for (const [x, z] of treeSpots) {
     const groundY = surfaceAt(x, z);
     if (groundY === null || groundY > 2.2 || (Math.abs(x) < 4.5 && Math.abs(z) < 4.5)) continue;
@@ -149,7 +155,7 @@ try {
   }
 
   // Small cube outcrops make the low hills and coastline less uniform.
-  for (const [x, z, size] of [[-20,2,1.5],[18,17,1.8],[-8,-19,1.4],[23,-3,1.6],[-22,-13,1.3]]) {
+  for (const [x, z, size] of [[-65,8,3], [58,50,3.5], [-24,-64,2.8], [68,-12,3.2], [-72,-42,2.6], [12,72,3]]) {
     const groundY = surfaceAt(x, z);
     if (groundY !== null) addCube(x, groundY + size * 0.3, z, size, size * 0.6, size, rockMat);
   }
@@ -300,7 +306,7 @@ try {
   const resumeButton = document.querySelector("#resume-game");
   const resetButton = document.querySelector("#reset-player");
   let isPaused = false;
-  let yaw = 0.42, pitch = 0.65, distance = 82;
+  let yaw = 0.42, pitch = 0.68, distance = 220;
   let dragging = false, lastX = 0, lastY = 0;
   let grounded = true;
   let verticalVelocity = 0;
@@ -369,7 +375,7 @@ try {
   });
   renderer.domElement.addEventListener("wheel", e => {
     if (isPaused) return;
-    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,10,100);
+    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,20,280);
   }, {passive:true});
 
   const clock = new THREE.Clock();
