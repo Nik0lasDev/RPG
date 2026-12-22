@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-4">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-5">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -35,7 +35,6 @@
 </head>
 <body>
   <main id="game" aria-label="Mundo 3D">
-    <div class="brand"><span class="brand-mark"></span><span>WORLD TEST</span></div>
     <section class="player-hud" aria-label="Status do jogador">
       <div class="health-heading"><span class="health-icon" aria-hidden="true">♥</span><span>VIDA</span><strong>100 / 100</strong></div>
       <div class="health-track" role="img" aria-label="Vida: 100 de 100"><span class="health-fill"></span></div>
@@ -56,10 +55,7 @@
         </div>
       </div>
     </section>
-    <div class="help">WASD mover <i>•</i> Arraste para olhar <i>•</i> Scroll para zoom</div>
-    <div id="status" role="status">Carregando mundo…</div>
-    <div id="error" hidden></div>
   </main>
-  <script type="module" src="./src/game.js?v=3d-4"></script>
+  <script type="module" src="./src/game.js?v=3d-5"></script>
 </body>
 </html>
