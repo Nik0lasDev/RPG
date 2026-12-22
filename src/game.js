@@ -5,9 +5,9 @@ const root = document.querySelector("#game");
 try {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xa9d8e8);
-  scene.fog = new THREE.Fog(0xa9d8e8, 320, 720);
+  scene.fog = new THREE.Fog(0xa9d8e8, 460, 980);
 
-  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 1200);
+  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 1600);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -23,14 +23,14 @@ try {
   sun.position.set(-35, 65, 28);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -145; sun.shadow.camera.right = 145;
-  sun.shadow.camera.top = 145; sun.shadow.camera.bottom = -145;
+  sun.shadow.camera.left = -210; sun.shadow.camera.right = 210;
+  sun.shadow.camera.top = 210; sun.shadow.camera.bottom = -210;
   sun.shadow.normalBias = 0.035;
   scene.add(sun);
 
   // Cube-only island world: stepped terrain, a mountain ring and a surrounding ocean.
   const ocean = new THREE.Mesh(
-    new THREE.BoxGeometry(640, 0.5, 640),
+    new THREE.BoxGeometry(900, 0.5, 900),
     new THREE.MeshStandardMaterial({ color: 0x287fba, roughness: 0.32, metalness: 0.08 })
   );
   ocean.position.y = -0.37;
@@ -56,14 +56,14 @@ try {
     { x: 57, z: -45, height: 22, radius: 22 },
     { x: -9, z: -69, height: 18, radius: 20 }
   ];
-  for (let ix = -46; ix <= 46; ix++) {
-    for (let iz = -46; iz <= 46; iz++) {
+  for (let ix = -68; ix <= 68; ix++) {
+    for (let iz = -68; iz <= 68; iz++) {
       const x = ix * 2;
       const z = iz * 2;
       const distance = Math.hypot(x * 0.98, z * 1.04);
       const edgeNoise = Math.sin(ix * 1.73 + iz * 0.61) * 1.7 +
         Math.cos(iz * 1.31 - ix * 0.47) * 1.25;
-      const islandRadius = 84 + edgeNoise * 1.8;
+      const islandRadius = 124 + edgeNoise * 1.8;
       if (distance > islandRadius) continue;
 
       const rolling = Math.max(0, Math.sin(ix * 0.72) * Math.cos(iz * 0.63) +
@@ -76,7 +76,7 @@ try {
         mountainHeight = Math.max(mountainHeight, influence * peak.height);
       }
       extraLayers += Math.floor(mountainHeight / 0.5);
-      const shoreline = distance > 69 + edgeNoise * 0.6;
+      const shoreline = distance > 106 + edgeNoise * 0.6;
       const mountain = mountainHeight > 1.2;
       const topY = 0.38 + extraLayers * 0.5;
       const topMaterial = mountain
@@ -133,20 +133,22 @@ try {
   };
 
   const treeSpots = [];
-  for (let ix = -38; ix <= 38; ix += 6) {
-    for (let iz = -38; iz <= 38; iz += 6) {
+  for (let ix = -58; ix <= 58; ix += 6) {
+    for (let iz = -58; iz <= 58; iz += 6) {
       const x = ix * 2 + ((iz * 7) % 5);
       const z = iz * 2 + ((ix * 3) % 5);
       const distance = Math.hypot(x, z);
       const variation = Math.abs((ix * 17 + iz * 31) % 11);
-      if (distance > 10 && distance < 72 && variation > 2) treeSpots.push([x, z]);
+      if (distance > 10 && distance < 108 && variation > 2) treeSpots.push([x, z]);
     }
   }
+  const treeColliders = [];
   for (const [x, z] of treeSpots) {
     const groundY = surfaceAt(x, z);
     if (groundY === null || groundY > 2.2 || (Math.abs(x) < 4.5 && Math.abs(z) < 4.5)) continue;
     const height = 2.2 + ((Math.abs(x * 3 + z * 5) % 3) * 0.35);
     addCube(x, groundY + height / 2, z, 0.72, height, 0.72, treeTrunk);
+    treeColliders.push({ x, z, radius: 1.2, minY: groundY, maxY: groundY + height + 2.0 });
     const crownY = groundY + height + 0.55;
     addCube(x, crownY, z, 2.3, 1.2, 2.3, leafDark);
     addCube(x - 0.85, crownY - 0.35, z, 1.2, 1.1, 1.2, leafLight);
@@ -306,7 +308,7 @@ try {
   const resumeButton = document.querySelector("#resume-game");
   const resetButton = document.querySelector("#reset-player");
   let isPaused = false;
-  let yaw = 0.42, pitch = 0.68, distance = 220;
+  let yaw = 0.42, pitch = 0.68, distance = 300;
   let dragging = false, lastX = 0, lastY = 0;
   let grounded = true;
   let verticalVelocity = 0;
@@ -375,7 +377,7 @@ try {
   });
   renderer.domElement.addEventListener("wheel", e => {
     if (isPaused) return;
-    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,20,280);
+    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,20,380);
   }, {passive:true});
 
   const clock = new THREE.Clock();
@@ -392,7 +394,18 @@ try {
     if(keys.has("KeyA")||keys.has("ArrowLeft")) move.sub(right);
     if(move.lengthSq()>0) {
       move.normalize().multiplyScalar(7*dt);
-      avatar.position.add(move);
+      const nextX = avatar.position.x + move.x;
+      const nextZ = avatar.position.z + move.z;
+      const collidesAt = (x, z) => treeColliders.some(tree =>
+        Math.hypot(x - tree.x, z - tree.z) < tree.radius + 0.48
+      );
+      // Resolve each axis independently so the player can slide along tree trunks.
+      if (surfaceAt(nextX, avatar.position.z) !== null && !collidesAt(nextX, avatar.position.z)) {
+        avatar.position.x = nextX;
+      }
+      if (surfaceAt(avatar.position.x, nextZ) !== null && !collidesAt(avatar.position.x, nextZ)) {
+        avatar.position.z = nextZ;
+      }
       avatar.rotation.y = Math.atan2(-move.x,-move.z);
       const t=clock.elapsedTime*9;
       for(const limb of limbs) {
@@ -403,11 +416,6 @@ try {
       for(const limb of limbs) limb.hip.rotation.x = THREE.MathUtils.damp(limb.hip.rotation.x, 0, 9, dt);
     }
     // Keep the character on generated island cells; the surrounding ocean is not walkable.
-    const nextSurface = surfaceAt(avatar.position.x, avatar.position.z);
-    if (nextSurface === null) {
-      avatar.position.x -= move.x;
-      avatar.position.z -= move.z;
-    }
     const supportingSurface = surfaceAt(avatar.position.x, avatar.position.z);
     const onSpawnPad =
       Math.abs(avatar.position.x) <= 2.6 &&
