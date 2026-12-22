@@ -221,12 +221,25 @@ try {
   const kaioBlue = new THREE.MeshStandardMaterial({ color: 0x315e9b, roughness: 0.88 });
   const kaioSkin = new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.9 });
   const kaioFaceMat = new THREE.MeshStandardMaterial({ color: 0x49372f, roughness: 0.9 });
+  const kaioWhite = new THREE.MeshStandardMaterial({ color: 0xe7e2d8, roughness: 0.92 });
+  const kaioGlasses = new THREE.MeshStandardMaterial({ color: 0x252b35, metalness: 0.35, roughness: 0.3 });
   addCube(0, 1.75, 0, 1.05, 1.45, 0.72, kaioOrange, kaioTutor);
+  addCube(0, 1.08, -0.015, 1.12, 0.16, 0.78, kaioBlue, kaioTutor);
   addCube(0, 0.72, 0, 0.88, 0.62, 0.7, kaioBlue, kaioTutor);
+  for (const side of [-1,1]) {
+    addCube(side*0.72, 2.12, 0, 0.42, 1.12, 0.52, kaioOrange, kaioTutor);
+    addCube(side*0.72, 1.58, -0.015, 0.46, 0.18, 0.56, kaioBlue, kaioTutor);
+    addCube(side*0.28, 0.22, -0.02, 0.46, 0.34, 0.72, kaioWhite, kaioTutor);
+  }
   addCube(0, 3.05, 0, 0.95, 0.95, 0.9, kaioSkin, kaioTutor);
-  addCube(-0.22, 3.08, -0.47, 0.1, 0.1, 0.04, kaioFaceMat, kaioTutor);
-  addCube(0.22, 3.08, -0.47, 0.1, 0.1, 0.04, kaioFaceMat, kaioTutor);
+  addCube(-0.22, 3.12, -0.48, 0.28, 0.18, 0.06, kaioGlasses, kaioTutor);
+  addCube(0.22, 3.12, -0.48, 0.28, 0.18, 0.06, kaioGlasses, kaioTutor);
+  addCube(0, 3.12, -0.5, 0.18, 0.06, 0.05, kaioGlasses, kaioTutor);
+  addCube(0, 2.76, -0.47, 0.42, 0.2, 0.12, kaioWhite, kaioTutor);
+  addCube(-0.18, 2.83, -0.52, 0.2, 0.08, 0.06, kaioFaceMat, kaioTutor);
+  addCube(0.18, 2.83, -0.52, 0.2, 0.08, 0.06, kaioFaceMat, kaioTutor);
   addCube(0, 3.62, 0, 1.12, 0.2, 1.02, kaioOrange, kaioTutor);
+  addCube(0, 3.72, -0.02, 0.9, 0.08, 0.82, kaioBlue, kaioTutor);
   const kaioNpcX = 5, kaioNpcZ = 1;
   kaioTutor.position.set(kaioNpcX, (kaioPlanetSurfaceAt(kaioNpcX, kaioNpcZ) ?? 118) - kaioPlanetCenter.y, kaioNpcZ);
   kaioPlanet.add(kaioTutor);
