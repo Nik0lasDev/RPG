@@ -625,8 +625,9 @@ try {
     scene.add(projectile);
     abilityProjectiles.push({
       mesh: projectile, material, geometry, innerMaterial, innerGeometry,
-      direction: forward, speed: isBeam ? 48 + charge * 18 : 34,
-      distance: 0, maxDistance: isBeam ? 70 + charge * 24 : 62,
+      // Keep the beam on screen longer: slower travel and a much longer range.
+      direction: forward, speed: isBeam ? 24 + charge * 8 : 34,
+      distance: 0, maxDistance: isBeam ? 125 + charge * 45 : 62,
       radius: isBeam ? 1.2 * power : 0.75, kind, charge
     });
     cameraShake = Math.max(cameraShake, isBeam ? 0.22 + charge * 0.12 : 0.1);
