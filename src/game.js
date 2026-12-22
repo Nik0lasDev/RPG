@@ -300,7 +300,7 @@ try {
   const resumeButton = document.querySelector("#resume-game");
   const resetButton = document.querySelector("#reset-player");
   let isPaused = false;
-  let yaw = 0.18, pitch = 0.28, distance = 14;
+  let yaw = 0.42, pitch = 0.65, distance = 82;
   let dragging = false, lastX = 0, lastY = 0;
   let grounded = true;
   let verticalVelocity = 0;
@@ -369,7 +369,7 @@ try {
   });
   renderer.domElement.addEventListener("wheel", e => {
     if (isPaused) return;
-    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,7,32);
+    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,10,100);
   }, {passive:true});
 
   const clock = new THREE.Clock();
