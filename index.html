@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-18">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-19">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -38,6 +38,10 @@
     <section class="player-hud" aria-label="Status do jogador">
       <div class="health-heading"><span class="health-icon" aria-hidden="true">♥</span><span>VIDA</span><strong>100 / 100</strong></div>
       <div class="health-track" role="img" aria-label="Vida: 100 de 100"><span class="health-fill"></span></div>
+      <div class="progress-heading"><span>XP · NÍVEL <strong id="level-value">1</strong></span><strong id="xp-value">0 / 100</strong></div>
+      <div class="progress-track xp-track" role="img" aria-label="Experiência"><span id="xp-fill"></span></div>
+      <div class="progress-heading energy-heading"><span>ENERGIA</span><strong id="energy-value">100 / 100</strong></div>
+      <div class="progress-track energy-track" role="img" aria-label="Energia"><span id="energy-fill"></span></div>
     </section>
     <button id="pause-toggle" class="pause-toggle" type="button" aria-label="Pausar jogo" aria-keyshortcuts="Escape P"><span aria-hidden="true">Ⅱ</span><span>PAUSAR</span></button>
     <section id="pause-menu" class="pause-menu" aria-hidden="true" inert>
@@ -56,6 +60,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./src/game.js?v=3d-18"></script>
+  <script type="module" src="./src/game.js?v=3d-19"></script>
 </body>
 </html>
