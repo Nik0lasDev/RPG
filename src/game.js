@@ -112,19 +112,34 @@ try {
     const shoulder = new THREE.Group();
     shoulder.position.set(x,3.22,0);
     avatar.add(shoulder);
-    const armGeometry = new THREE.BoxGeometry(0.54, 1.5, 0.56, 1, 2, 1);
-    const armColors = [];
-    const shirtColor = new THREE.Color(0x667b91);
-    const skinColor = new THREE.Color(0xc9a47d);
-    const positions = armGeometry.attributes.position;
-    for (let i = 0; i < positions.count; i++) {
-      const color = positions.getY(i) < 0 ? skinColor : shirtColor;
-      armColors.push(color.r, color.g, color.b);
+    // Divide a superfície do mesmo prisma em dois materiais, sem criar peças extras.
+    const armGeometry = new THREE.BoxGeometry(0.54, 1.5, 0.56, 1, 2, 1).toNonIndexed();
+    armGeometry.clearGroups();
+    const armPositions = armGeometry.attributes.position;
+    let activeMaterial = -1;
+    let groupStart = 0;
+    for (let vertex = 0; vertex < armPositions.count; vertex += 3) {
+      const centerY = (
+        armPositions.getY(vertex) +
+        armPositions.getY(vertex + 1) +
+        armPositions.getY(vertex + 2)
+      ) / 3;
+      const materialIndex = centerY < 0 ? 1 : 0;
+      if (materialIndex !== activeMaterial) {
+        if (activeMaterial !== -1) {
+          armGeometry.addGroup(groupStart, vertex - groupStart, activeMaterial);
+        }
+        activeMaterial = materialIndex;
+        groupStart = vertex;
+      }
     }
-    armGeometry.setAttribute("color", new THREE.Float32BufferAttribute(armColors, 3));
+    armGeometry.addGroup(groupStart, armPositions.count - groupStart, activeMaterial);
     const arm = new THREE.Mesh(
       armGeometry,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 })
+      [
+        shirt,
+        skin
+      ]
     );
     arm.position.y = -0.75;
     arm.castShadow = true;
