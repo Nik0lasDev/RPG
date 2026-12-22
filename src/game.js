@@ -1094,6 +1094,8 @@ try {
     }
     if (!isPaused) refreshProgress();
     sprintButton.classList.toggle("sprinting", isSprinting);
+    sprintButton.setAttribute("aria-pressed", String(isSprinting));
+    sprintButton.textContent = isSprinting ? "CORRENDO" : "CORRER";
     sprintButton.disabled = energy <= 0;
     refreshAbilities();
     if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
