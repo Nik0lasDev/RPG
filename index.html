@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-19">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-20">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -44,6 +44,16 @@
       <div class="progress-track energy-track" role="img" aria-label="Energia"><span id="energy-fill"></span></div>
     </section>
     <button id="pause-toggle" class="pause-toggle" type="button" aria-label="Pausar jogo" aria-keyshortcuts="Escape P"><span aria-hidden="true">Ⅱ</span><span>PAUSAR</span></button>
+    <button id="abilities-toggle" class="abilities-toggle" type="button" aria-expanded="false" aria-controls="abilities-menu">✦ HABILIDADES</button>
+    <section id="abilities-menu" class="abilities-menu" aria-hidden="true" inert>
+      <div class="abilities-panel" role="dialog" aria-modal="false" aria-labelledby="abilities-title">
+        <div class="abilities-heading"><div><span class="abilities-eyebrow">TÉCNICAS DE COMBATE</span><h2 id="abilities-title">HABILIDADES</h2></div><button id="abilities-close" class="abilities-close" type="button" aria-label="Fechar habilidades">×</button></div>
+        <label class="ability-color-label" for="ability-color">COR DAS HABILIDADES <input id="ability-color" type="color" value="#42bfff"></label>
+        <article class="ability-card"><div><strong>ESFERAS DE KI</strong><span>Desbloqueia no nível 2 · Custo: 20 energia</span></div><button id="ki-fire" type="button">DISPARAR · F</button></article>
+        <article class="ability-card"><div><strong>KAMEHAMEHA</strong><span>Desbloqueia no nível 5 · 35 energia + até 35 ao carregar</span><small>Segure para carregar e solte para disparar. Quanto maior a carga, maior e mais forte o feixe.</small></div><button id="kame-fire" type="button">CARREGAR · G</button></article>
+        <p id="ability-status" class="ability-status">Suba de nível para desbloquear técnicas.</p>
+      </div>
+    </section>
     <section id="pause-menu" class="pause-menu" aria-hidden="true" inert>
       <div class="pause-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="pause-eyebrow">WORLD TEST</div>
@@ -60,6 +70,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./src/game.js?v=3d-19"></script>
+  <script type="module" src="./src/game.js?v=3d-20"></script>
 </body>
 </html>
