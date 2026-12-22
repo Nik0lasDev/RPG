@@ -4,8 +4,8 @@ const root = document.querySelector("#game");
 
 try {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xa9d8e8);
-  scene.fog = new THREE.Fog(0xa9d8e8, 460, 980);
+  scene.background = new THREE.Color(0x75c9ff);
+  scene.fog = new THREE.Fog(0x75c9ff, 520, 1120);
 
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 1600);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -14,12 +14,12 @@ try {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1;
   root.prepend(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xeaf8ff, 0x69717d, 2.0));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+  scene.add(new THREE.HemisphereLight(0xeaf8ff, 0x52704d, 1.65));
+  const sun = new THREE.DirectionalLight(0xfff4dc, 2.15);
   sun.position.set(-35, 65, 28);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -31,18 +31,18 @@ try {
   // Cube-only island world: stepped terrain, a mountain ring and a surrounding ocean.
   const ocean = new THREE.Mesh(
     new THREE.BoxGeometry(900, 0.5, 900),
-    new THREE.MeshStandardMaterial({ color: 0x287fba, roughness: 0.32, metalness: 0.08 })
+    new THREE.MeshStandardMaterial({ color: 0x21a9e8, roughness: 0.24, metalness: 0.02 })
   );
   ocean.position.y = -0.37;
   ocean.receiveShadow = true;
   scene.add(ocean);
 
   const terrainMaterials = {
-    dirt: new THREE.MeshStandardMaterial({ color: 0x76543a, roughness: 1 }),
-    grass: new THREE.MeshStandardMaterial({ color: 0x67934c, roughness: 1 }),
-    sand: new THREE.MeshStandardMaterial({ color: 0xc9b477, roughness: 1 }),
-    stone: new THREE.MeshStandardMaterial({ color: 0x777d83, roughness: 1 }),
-    snow: new THREE.MeshStandardMaterial({ color: 0xdce5e8, roughness: 1 })
+    dirt: new THREE.MeshStandardMaterial({ color: 0x9b603e, roughness: 0.94 }),
+    grass: new THREE.MeshStandardMaterial({ color: 0x55bd45, roughness: 0.92 }),
+    sand: new THREE.MeshStandardMaterial({ color: 0xf1d17b, roughness: 0.9 }),
+    stone: new THREE.MeshStandardMaterial({ color: 0x8997a7, roughness: 0.92 }),
+    snow: new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: 0.86 })
   };
   const cubeGeometry = new THREE.BoxGeometry(2, 0.5, 2);
   const terrainInstances = { dirt: [], grass: [], sand: [], stone: [], snow: [] };
@@ -174,9 +174,9 @@ try {
   };
 
   // All vegetation and rocks are assembled only from rectangular cubes.
-  const treeTrunk = new THREE.MeshStandardMaterial({ color: 0x65452e, roughness: 1 });
-  const leafDark = new THREE.MeshStandardMaterial({ color: 0x356b3b, roughness: 1 });
-  const leafLight = new THREE.MeshStandardMaterial({ color: 0x548b45, roughness: 1 });
+  const treeTrunk = new THREE.MeshStandardMaterial({ color: 0x87502e, roughness: 0.94 });
+  const leafDark = new THREE.MeshStandardMaterial({ color: 0x249b45, roughness: 0.92 });
+  const leafLight = new THREE.MeshStandardMaterial({ color: 0x69d34b, roughness: 0.9 });
   const rockMat = terrainMaterials.stone;
   const addCube = (x, y, z, sx, sy, sz, material, parent = scene) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
@@ -268,6 +268,8 @@ try {
     addCube(x - 0.85, crownY - 0.35, z, 1.2, 1.1, 1.2, leafLight);
     addCube(x + 0.85, crownY - 0.35, z, 1.2, 1.1, 1.2, leafLight);
     addCube(x, crownY + 0.85, z, 1.25, 0.9, 1.25, leafLight);
+    addCube(x - 0.62, crownY + 0.48, z - 0.62, 0.9, 0.78, 0.9, leafLight);
+    addCube(x + 0.62, crownY + 0.48, z + 0.62, 0.9, 0.78, 0.9, leafDark);
   }
 
   // Small cube outcrops make the low hills and coastline less uniform.
@@ -343,9 +345,9 @@ try {
 
   // Simple block avatar: one rectangular prism for the torso and each limb.
   const avatar = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0xc9a47d, roughness: 0.82 });
-  const shirt = new THREE.MeshStandardMaterial({ color: 0x667b91, roughness: 0.88 });
-  const pants = new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.9 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf0b98a, roughness: 0.88 });
+  const shirt = new THREE.MeshStandardMaterial({ color: 0xf07828, roughness: 0.86 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x2459a8, roughness: 0.88 });
   const faceMat = new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.9 });
   const box = (parent, w, h, d, mat, y=0) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
@@ -403,6 +405,7 @@ try {
     hip.position.set(x,1.78,0);
     avatar.add(hip);
     box(hip, 0.54, 1.86, 0.58, pants, -0.85);
+    box(hip, 0.62, 0.28, 0.68, new THREE.MeshStandardMaterial({ color: 0x26364d, roughness: 0.8 }), -1.62);
     limbs.push({ hip, side: x < 0 ? -1 : 1, leg: true });
   }
   function makeArm(x) {
@@ -436,10 +439,14 @@ try {
     arm.castShadow = true;
     arm.receiveShadow = true;
     shoulder.add(arm);
+    addCube(0, -1.18, 0, 0.58, 0.18, 0.6, new THREE.MeshStandardMaterial({ color: 0x2859a0, roughness: 0.82 }), shoulder);
     limbs.push({ hip: shoulder, side: x < 0 ? -1 : 1, leg: false });
   }
   makeLeg(-0.27); makeLeg(0.27);
   makeArm(-0.91); makeArm(0.91);
+  const giBelt = new THREE.MeshStandardMaterial({ color: 0x1f4f9b, roughness: 0.8 });
+  box(avatar, 1.45, 0.2, 0.72, giBelt, 1.78);
+  box(avatar, 0.24, 0.24, 0.08, new THREE.MeshStandardMaterial({ color: 0xffd34e, metalness: 0.18, roughness: 0.55 }), 1.78).position.z = -0.4;
   const trainingWeights = new THREE.Group();
   const weightMetal = new THREE.MeshStandardMaterial({ color: 0x4c5962, metalness: 0.72, roughness: 0.38 });
   const weightTrim = new THREE.MeshStandardMaterial({ color: 0xd2a94c, metalness: 0.65, roughness: 0.42 });
