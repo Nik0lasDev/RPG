@@ -187,6 +187,52 @@ try {
     return mesh;
   };
 
+  // A small spherical training world floats 100 units above the main island.
+  const kaioPlanetCenter = new THREE.Vector3(0, 100, 0);
+  const kaioPlanetRadius = 18;
+  const kaioPlanet = new THREE.Group();
+  kaioPlanet.position.copy(kaioPlanetCenter);
+  const planetGrass = new THREE.MeshStandardMaterial({ color: 0x6eaa45, roughness: 1 });
+  const planetSoil = new THREE.MeshStandardMaterial({ color: 0x76513b, roughness: 1 });
+  const planetBody = new THREE.Mesh(new THREE.SphereGeometry(kaioPlanetRadius, 36, 28), planetGrass);
+  planetBody.castShadow = true; planetBody.receiveShadow = true; kaioPlanet.add(planetBody);
+  const planetLowerHalf = new THREE.Mesh(
+    new THREE.SphereGeometry(kaioPlanetRadius + 0.035, 36, 28, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    planetSoil
+  );
+  planetLowerHalf.castShadow = true; kaioPlanet.add(planetLowerHalf); scene.add(kaioPlanet);
+  const kaioPlanetSurfaceAt = (x, z) => {
+    const dx = x - kaioPlanetCenter.x, dz = z - kaioPlanetCenter.z;
+    const radialSq = dx * dx + dz * dz;
+    return radialSq >= kaioPlanetRadius * kaioPlanetRadius
+      ? null : kaioPlanetCenter.y + Math.sqrt(kaioPlanetRadius * kaioPlanetRadius - radialSq);
+  };
+  const kaioPlanetGroundAt = (x, z) => avatar.position.y < kaioPlanetCenter.y + kaioPlanetRadius - 8
+    ? null : kaioPlanetSurfaceAt(x, z);
+  for (const [x, z, height] of [[-8,-5,2.1],[10,-7,1.8],[-10,8,1.6],[9,9,2.2]]) {
+    const top = kaioPlanetSurfaceAt(x, z);
+    if (top !== null) {
+      addCube(x, top + height / 2 - kaioPlanetCenter.y, z, 0.55, height, 0.55, treeTrunk, kaioPlanet);
+      addCube(x, top + height + 0.55 - kaioPlanetCenter.y, z, 2, 1.1, 2, leafDark, kaioPlanet);
+    }
+  }
+  const kaioTutor = new THREE.Group();
+  const kaioOrange = new THREE.MeshStandardMaterial({ color: 0xe77b35, roughness: 0.88 });
+  const kaioBlue = new THREE.MeshStandardMaterial({ color: 0x315e9b, roughness: 0.88 });
+  const kaioSkin = new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.9 });
+  const kaioFaceMat = new THREE.MeshStandardMaterial({ color: 0x49372f, roughness: 0.9 });
+  addCube(0, 1.75, 0, 1.05, 1.45, 0.72, kaioOrange, kaioTutor);
+  addCube(0, 0.72, 0, 0.88, 0.62, 0.7, kaioBlue, kaioTutor);
+  addCube(0, 3.05, 0, 0.95, 0.95, 0.9, kaioSkin, kaioTutor);
+  addCube(-0.22, 3.08, -0.47, 0.1, 0.1, 0.04, kaioFaceMat, kaioTutor);
+  addCube(0.22, 3.08, -0.47, 0.1, 0.1, 0.04, kaioFaceMat, kaioTutor);
+  addCube(0, 3.62, 0, 1.12, 0.2, 1.02, kaioOrange, kaioTutor);
+  const kaioNpcX = 5, kaioNpcZ = 1;
+  kaioTutor.position.set(kaioNpcX, (kaioPlanetSurfaceAt(kaioNpcX, kaioNpcZ) ?? 118) - kaioPlanetCenter.y, kaioNpcZ);
+  kaioPlanet.add(kaioTutor);
+  const kaioMarker = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), new THREE.MeshBasicMaterial({ color: 0xffdc68 }));
+  kaioMarker.position.set(kaioNpcX, kaioTutor.position.y + 4.5, kaioNpcZ); kaioPlanet.add(kaioMarker);
+
   const treeSpots = [];
   for (let ix = -58; ix <= 58; ix += 6) {
     for (let iz = -58; iz <= 58; iz += 6) {
@@ -381,6 +427,16 @@ try {
   }
   makeLeg(-0.27); makeLeg(0.27);
   makeArm(-0.91); makeArm(0.91);
+  const trainingWeights = new THREE.Group();
+  const weightMetal = new THREE.MeshStandardMaterial({ color: 0x4c5962, metalness: 0.72, roughness: 0.38 });
+  const weightTrim = new THREE.MeshStandardMaterial({ color: 0xd2a94c, metalness: 0.65, roughness: 0.42 });
+  for (const side of [-1, 1]) {
+    addCube(side * 0.91, 2.68, 0, 0.66, 0.22, 0.64, weightMetal, trainingWeights);
+    addCube(side * 0.91, 2.68, -0.01, 0.68, 0.06, 0.66, weightTrim, trainingWeights);
+    addCube(side * 0.27, 0.22, 0, 0.66, 0.22, 0.66, weightMetal, trainingWeights);
+    addCube(side * 0.27, 0.22, -0.01, 0.68, 0.06, 0.68, weightTrim, trainingWeights);
+  }
+  avatar.add(trainingWeights); trainingWeights.visible = false;
   const spawnPosition = new THREE.Vector3(0, 0.5575, 0);
   avatar.position.copy(spawnPosition);
   scene.add(avatar);
@@ -496,6 +552,7 @@ try {
     if (e.code === "KeyF" && !e.repeat) fireKi();
     if (e.code === "KeyG" && !e.repeat) startKameCharge();
     if (e.code === "KeyV" && !e.repeat) toggleFlight();
+    if (e.code === "KeyR" && !e.repeat) toggleKaioken();
     if (e.code === "KeyE" && !e.repeat) { e.preventDefault(); interactWithQuestNpc(); }
     if (e.code === "Space" && !e.repeat && grounded) {
       grounded = false;
@@ -516,25 +573,28 @@ try {
   function loadPlayerProgress() {
     try {
       const raw = localStorage.getItem(progressStorageKey);
-      if (!raw) return { xp: 0, level: 1 };
+      if (!raw) return { xp: 0, level: 1, weights: false };
       const saved = JSON.parse(raw);
       const savedLevel = Number.isSafeInteger(saved.level) ? saved.level : 1;
       const savedXp = Number.isFinite(saved.xp) ? saved.xp : 0;
       return {
         level: THREE.MathUtils.clamp(savedLevel, 1, 100000),
-        xp: THREE.MathUtils.clamp(savedXp, 0, 100000000)
+        xp: THREE.MathUtils.clamp(savedXp, 0, 100000000),
+        weights: saved.weights === true
       };
     } catch {
-      return { xp: 0, level: 1 };
+      return { xp: 0, level: 1, weights: false };
     }
   }
   const savedProgress = loadPlayerProgress();
   let xp = savedProgress.xp;
   let level = savedProgress.level;
+  let hasWeights = savedProgress.weights;
+  trainingWeights.visible = hasWeights;
   let energy = 100;
   function savePlayerProgress() {
     try {
-      localStorage.setItem(progressStorageKey, JSON.stringify({ level, xp }));
+      localStorage.setItem(progressStorageKey, JSON.stringify({ level, xp, weights: hasWeights }));
     } catch {
       // Progress remains playable if browser storage is disabled or full.
     }
@@ -558,7 +618,8 @@ try {
     energyValue.textContent = `${Math.ceil(energy)} / 100`;
   }
   function gainPunchXp(amount = 20) {
-    xp += amount;
+    const awardedXp = Math.round(amount * (hasWeights ? 2.5 : 1));
+    xp += awardedXp;
     while (xp >= requiredXp()) {
       xp -= requiredXp();
       level += 1;
@@ -566,12 +627,20 @@ try {
     }
     savePlayerProgress();
     refreshProgress();
+    return awardedXp;
   }
   const questPanel = document.querySelector("#quest-panel");
   const questNpcName = document.querySelector("#quest-npc-name");
   const questTitle = document.querySelector("#quest-title");
   const questDescription = document.querySelector("#quest-description");
   const questStorageKey = "teste-de-kamehameha:quests:v1";
+  const kaioTrainingStorageKey = "teste-de-kamehameha:kaio-training:v1";
+  let kaioTraining = { accepted: false, completed: false };
+  try {
+    const savedTraining = JSON.parse(localStorage.getItem(kaioTrainingStorageKey) || "{}");
+    kaioTraining = { accepted: savedTraining.accepted === true, completed: savedTraining.completed === true };
+  } catch { /* Start the training again if its save is invalid. */ }
+  let kaioTrainingTime = 0, kaiokenActive = false, nearbyKaioTutor = false;
   let completedQuestIds = [], activeQuestId = null, nearbyQuestNpc = null, savedQuestProgress = {};
   try {
     const saved = JSON.parse(localStorage.getItem(questStorageKey) || "{}");
@@ -592,7 +661,24 @@ try {
     try { localStorage.setItem(questStorageKey, JSON.stringify({active:activeQuestId,completed:completedQuestIds,hp:q?.currentHp,defeated:q?.defeated})); }
     catch { /* Optional persistence. */ }
   }
+  function saveKaioTraining() {
+    try { localStorage.setItem(kaioTrainingStorageKey, JSON.stringify(kaioTraining)); }
+    catch { /* Optional persistence. */ }
+  }
   function refreshQuestPanel() {
+    if (nearbyKaioTutor) {
+      questPanel.hidden = false;
+      questNpcName.textContent = "SENHOR KAIO";
+      questTitle.textContent = "Treinamento do Kaioken";
+      if (level < 15) questDescription.textContent = "Alcance o nível 15 para receber os pesos e começar seu treinamento.";
+      else if (kaioTraining.completed) questDescription.textContent = "Treinamento concluído! Kaioken desbloqueado. Pressione R para ativar.";
+      else if (!hasWeights) questDescription.textContent = "Pressione E para receber os pesos de treino e iniciar sua missão.";
+      else questDescription.textContent = kaiokenActive
+        ? "Mantenha o Kaioken ativo por 8 segundos: " + kaioTrainingTime.toFixed(1) + " / 8.0 s."
+        : "Missão: ative o Kaioken com R e mantenha a transformação por 8 segundos.";
+      questPanel.classList.add("quest-nearby");
+      return;
+    }
     const q = nearbyQuestNpc || activeQuest(); questPanel.hidden = !q; if (!q) return;
     questNpcName.textContent = nearbyQuestNpc ? q.name : "MISSÃO ATIVA"; questTitle.textContent = q.title;
     if (completedQuestIds.includes(q.id)) questDescription.textContent = "Missão concluída. Obrigado pela ajuda!";
@@ -601,7 +687,34 @@ try {
     else questDescription.textContent = q.objective + " Pressione E para aceitar.";
     questPanel.classList.toggle("quest-nearby", Boolean(nearbyQuestNpc));
   }
+  function interactWithKaio() {
+    if (level < 15) {
+      questDescription.textContent = "Volte quando alcançar o nível 15. Seu corpo ainda não está pronto para os pesos.";
+      return;
+    }
+    if (!hasWeights) {
+      hasWeights = true; trainingWeights.visible = true; savePlayerProgress();
+    }
+    if (!kaioTraining.accepted && !kaioTraining.completed) {
+      kaioTraining.accepted = true; saveKaioTraining();
+      questDescription.textContent = "Você recebeu os pesos! Ative o Kaioken com R e mantenha-o por 8 segundos.";
+    } else if (kaioTraining.completed) questDescription.textContent = "Muito bem! Continue treinando o Kaioken com R.";
+    else questDescription.textContent = "Missão em andamento: mantenha o Kaioken ativo por 8 segundos.";
+    refreshAbilities();
+  }
+  function toggleKaioken() {
+    if (isPaused || (!kaioTraining.accepted && !kaioTraining.completed)) return;
+    if (!kaiokenActive) {
+      if (energy < 25) return;
+      kaiokenActive = true;
+    } else {
+      kaiokenActive = false;
+      if (!kaioTraining.completed) kaioTrainingTime = 0;
+    }
+    refreshAbilities(); refreshQuestPanel();
+  }
   function interactWithQuestNpc() {
+    if (nearbyKaioTutor) { interactWithKaio(); refreshQuestPanel(); return; }
     if (!nearbyQuestNpc) return; const q = nearbyQuestNpc; let message;
     if (completedQuestIds.includes(q.id)) message = "Você já concluiu esta missão.";
     else if (activeQuestId && activeQuestId !== q.id) message = "Conclua a missão atual antes de aceitar outra.";
@@ -678,6 +791,8 @@ try {
   const kiFireButton = document.querySelector("#ki-fire");
   const kameFireButton = document.querySelector("#kame-fire");
   const abilityStatus = document.querySelector("#ability-status");
+  const kaiokenStatus = document.querySelector("#kaioken-status");
+  const kaiokenButton = document.querySelector("#kaioken-toggle");
   const abilityProjectiles = [];
   const abilityColor = new THREE.Color(abilityColorInput.value);
   function createBeamTexture() {
@@ -725,6 +840,12 @@ try {
   abilityGlow.position.set(0, 2.75, -1.2);
   abilityGlow.visible = false;
   avatar.add(abilityGlow);
+  const kaiokenAuraMaterial = new THREE.MeshBasicMaterial({
+    color: 0xff382d, transparent: true, opacity: 0.22,
+    blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true
+  });
+  const kaiokenAura = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 10), kaiokenAuraMaterial);
+  kaiokenAura.position.y = 2.05; kaiokenAura.visible = false; avatar.add(kaiokenAura);
   let abilityCastTime = 0;
   let abilityCastKind = null;
   let abilityCastCharge = 0;
@@ -756,6 +877,16 @@ try {
     if (!kiUnlocked) abilityStatus.textContent = "Esferas de Ki: desbloqueia no nível 2.";
     else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
     else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
+    if (kaiokenButton) {
+      kaiokenButton.hidden = !kaioTraining.accepted && !kaioTraining.completed;
+      kaiokenButton.textContent = kaiokenActive ? "DESATIVAR · R" : "ATIVAR · R";
+      kaiokenButton.setAttribute("aria-pressed", String(kaiokenActive));
+    }
+    if (kaiokenStatus) {
+      kaiokenStatus.textContent = kaioTraining.completed
+        ? (kaiokenActive ? "KAIÔ-KEN ATIVO · dano aumentado · consome energia" : "KAIÔ-KEN DESBLOQUEADO · tecla R · consome energia")
+        : (level >= 15 ? "Treinamento do Kaioken: encontre o Senhor Kaio na pequena esfera a 100 unidades de altura." : "Kaioken: disponível a partir do nível 15.");
+    }
     if (flightStatus) {
       flightStatus.hidden = level < flightUnlockLevel;
       flightStatus.textContent = isFlying
@@ -850,6 +981,7 @@ try {
     refreshAbilities();
   }
   kiFireButton.addEventListener("click", fireKi);
+  kaiokenButton.addEventListener("click", toggleKaioken);
   kameFireButton.addEventListener("pointerdown", event => {
     event.preventDefault();
     kamePointerHeld = true;
@@ -868,7 +1000,21 @@ try {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
-    if (!isPaused) energy = Math.min(100, energy + 13 * dt);
+    if (!isPaused) {
+      energy = Math.min(100, energy + 13 * dt);
+      if (kaiokenActive) {
+        energy = Math.max(0, energy - 16 * dt);
+        if (energy <= 0) { kaiokenActive = false; refreshAbilities(); }
+      }
+      if (kaioTraining.accepted && !kaioTraining.completed && kaiokenActive) {
+        kaioTrainingTime += dt;
+        if (kaioTrainingTime >= 8) {
+          kaioTraining.completed = true; kaioTrainingTime = 8; kaiokenActive = false;
+          saveKaioTraining(); refreshAbilities();
+        }
+        refreshQuestPanel();
+      }
+    }
     if (kameCharging && !isPaused) {
       const chargeStep = Math.min(dt, 1.4 - kameCharge);
       const affordableStep = Math.min(chargeStep, energy / 25);
@@ -896,7 +1042,7 @@ try {
         if(quest&&!quest.defeated){
           const qx=quest.enemyX-avatar.position.x,qz=quest.enemyZ-avatar.position.z,qDistance=Math.hypot(qx,qz);
           const qFacing=qDistance>0?(facingX*qx+facingZ*qz)/qDistance:1;
-          if(qDistance<5.8&&qFacing>0.35&&Math.abs(quest.enemy.position.y-avatar.position.y)<5) damageQuestEnemy(38);
+          if(qDistance<5.8&&qFacing>0.35&&Math.abs(quest.enemy.position.y-avatar.position.y)<5) damageQuestEnemy(Math.round(38 * (kaiokenActive ? 1.7 : 1)));
         }
         gainPunchXp(hitDummy ? 40 : 20);
         createShockwave();
@@ -940,7 +1086,7 @@ try {
         dummyHitTime=0.22;gainPunchXp(shot.kind==="kame"?Math.round(55+shot.charge*25):30);shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }else if(hitQuestEnemy){
-        damageQuestEnemy(shot.kind==="kame"?Math.round(90+shot.charge*55):48);shot.hit=true;
+        damageQuestEnemy(Math.round((shot.kind==="kame"?90+shot.charge*55:48) * (kaiokenActive ? 1.7 : 1)));shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }
       if ((shot.kind === "kame" && shot.lingerTime <= 0) || (shot.kind !== "kame" && shot.distance >= shot.maxDistance)) {
@@ -974,6 +1120,10 @@ try {
     if (!isPaused) {
     nearbyQuestNpc=questCharacters.filter(q=>!completedQuestIds.includes(q.id))
       .find(q=>Math.hypot(avatar.position.x-q.npcX,avatar.position.z-q.npcZ)<8)??null;
+    nearbyKaioTutor = Math.hypot(avatar.position.x-kaioNpcX,avatar.position.z-kaioNpcZ)<9 &&
+      Math.abs(avatar.position.y-(kaioPlanetCenter.y+kaioTutor.position.y))<9;
+    kaioMarker.rotation.y += dt * 1.4;
+    kaioMarker.scale.setScalar(1+Math.sin(clock.elapsedTime*4)*0.1);
     for(const q of questCharacters)q.marker.scale.setScalar(1+Math.sin(clock.elapsedTime*4)*0.08);
     refreshQuestPanel();
     const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
@@ -991,10 +1141,10 @@ try {
         Math.hypot(x - tree.x, z - tree.z) < tree.radius + 0.48
       );
       // Flight ignores terrain gaps; on foot, movement remains restricted to land.
-      if (isFlying || (surfaceAt(nextX, avatar.position.z) !== null && !collidesAt(nextX, avatar.position.z))) {
+      if (isFlying || ((surfaceAt(nextX, avatar.position.z) !== null || kaioPlanetGroundAt(nextX, avatar.position.z) !== null) && !collidesAt(nextX, avatar.position.z))) {
         avatar.position.x = nextX;
       }
-      if (isFlying || (surfaceAt(avatar.position.x, nextZ) !== null && !collidesAt(avatar.position.x, nextZ))) {
+      if (isFlying || ((surfaceAt(avatar.position.x, nextZ) !== null || kaioPlanetGroundAt(avatar.position.x, nextZ) !== null) && !collidesAt(avatar.position.x, nextZ))) {
         avatar.position.z = nextZ;
       }
       avatar.rotation.y = Math.atan2(-move.x,-move.z);
@@ -1031,6 +1181,12 @@ try {
       arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.62 * pose, 15, dt);
     }
     abilityGlow.visible = pose > 0.03;
+    kaiokenAura.visible = kaiokenActive;
+    if (kaiokenActive) {
+      const auraPulse = 1 + Math.sin(clock.elapsedTime * 15) * 0.09;
+      kaiokenAura.scale.set(1.2 * auraPulse, 1.75 * auraPulse, 1.2 * auraPulse);
+      kaiokenAuraMaterial.opacity = 0.16 + Math.sin(clock.elapsedTime * 11) * 0.06;
+    }
     if (abilityGlow.visible) {
       const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
       const pulse = 1 + Math.sin(clock.elapsedTime * 18) * 0.12;
@@ -1039,11 +1195,14 @@ try {
       abilityGlowMaterial.opacity = 0.35 + pose * 0.4;
     }
     // Keep the character on generated island cells; the surrounding ocean is not walkable.
-    const supportingSurface = surfaceAt(avatar.position.x, avatar.position.z);
+    const planetSurface = kaioPlanetGroundAt(avatar.position.x, avatar.position.z);
+    const terrainSurface = surfaceAt(avatar.position.x, avatar.position.z);
+    const supportingSurface = Math.max(terrainSurface ?? -Infinity, planetSurface ?? -Infinity);
+    const hasSupportingSurface = Number.isFinite(supportingSurface);
     const onSpawnPad =
       Math.abs(avatar.position.x) <= 2.6 &&
       Math.abs(avatar.position.z) <= 2.6;
-    const surfaceY = onSpawnPad ? 0.4775 : (supportingSurface ?? 0.38);
+    const surfaceY = onSpawnPad && !planetSurface ? 0.4775 : (hasSupportingSurface ? supportingSurface : 0.38);
     const desiredRootY = surfaceY + 0.08;
     groundY = THREE.MathUtils.damp(groundY, desiredRootY, 18, dt);
 
