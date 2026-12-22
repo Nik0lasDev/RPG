@@ -807,7 +807,7 @@ try {
         q.defeated = q.kills >= q.requiredKills;
         saveQuests();
         refreshQuestPanel();
-      } else if (completedQuestIds.includes(q.id)) {
+      } else if (completedQuestIds.includes(q.id) || (activeQuestId === q.id && q.defeated)) {
         gainPunchXp(12);
       }
     }
