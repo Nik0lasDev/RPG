@@ -118,3 +118,25 @@ button:focus-visible{outline:3px solid #fff49b!important;outline-offset:3px}
  .sprint-button{right:12px;bottom:16px;min-width:108px;min-height:52px}
  .quest-panel{top:66px}
 }
+
+
+/* Equipamentos do personagem */
+.equipment-toggle{position:absolute;top:16px;right:430px;z-index:2;min-height:42px;padding:10px 15px;border:2px solid #fff;border-radius:12px;background:linear-gradient(180deg,#a77bea,#7545bd);box-shadow:0 4px 0 #4d2c83,0 7px 14px #15375b55;color:#fff;font-size:11px;font-weight:950;cursor:pointer}
+.equipment-toggle:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.equipment-menu{position:absolute;inset:0;z-index:7;display:grid;place-items:center;padding:18px;background:#102b4bb8;backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.equipment-menu:not([aria-hidden="true"]){opacity:1;visibility:visible}
+.equipment-panel{width:min(440px,100%);padding:24px;border:3px solid #fff;border-radius:18px;background:linear-gradient(155deg,#7652b5,#3f347e);box-shadow:0 7px 0 #30245f,0 22px 70px #071d36a8;color:#fff}
+.equipment-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.equipment-eyebrow{color:#e1caff;font-size:9px;font-weight:900;letter-spacing:.2em}
+.equipment-heading h2{margin:5px 0 0;font-size:24px;font-weight:1000;text-shadow:0 3px 0 #30245f}
+.equipment-close{width:34px;height:34px;border:2px solid #ffffff80;border-radius:9px;background:#ffffff18;color:#fff;font-size:23px;cursor:pointer}
+.equipment-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:2px solid #ffffff65;border-radius:12px;background:#ffffff18}
+.equipment-card>div{display:grid;gap:6px}
+.equipment-card strong{font-size:12px;font-weight:950}
+.equipment-card span,.equipment-status{color:#eadfff;font-size:11px;line-height:1.5}
+.equipment-card button{flex:none;padding:10px 12px;border:2px solid #fff;border-radius:9px;background:linear-gradient(180deg,#d8ff9a,#8edb52);box-shadow:0 3px 0 #4a8b36;color:#25491c;font-size:10px;font-weight:950;cursor:pointer}
+.equipment-card button:disabled{border-color:#ffffff50;background:#66718a;box-shadow:none;color:#e0e4ef;cursor:not-allowed}
+.equipment-status{margin:14px 0 0}
+.equipment-panel button:focus-visible,.equipment-toggle:focus-visible{outline:3px solid #fff49b;outline-offset:3px}
+@media(max-width:900px){.equipment-toggle{top:58px;right:12px}}
+@media(max-width:600px){.equipment-toggle{top:58px;right:12px;min-height:38px;padding:8px 10px;font-size:9px}.equipment-panel{padding:18px}.equipment-card{align-items:flex-start;flex-direction:column}.equipment-card button{width:100%}}
