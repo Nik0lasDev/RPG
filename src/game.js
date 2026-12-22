@@ -628,7 +628,8 @@ try {
       // Keep the beam on screen longer: slower travel and a much longer range.
       direction: forward, speed: isBeam ? 24 + charge * 8 : 34,
       distance: 0, maxDistance: isBeam ? 125 + charge * 45 : 62,
-      radius: isBeam ? 1.2 * power : 0.75, kind, charge
+      radius: isBeam ? 1.2 * power : 0.75, kind, charge,
+      hit: false, lingerTime: 0
     });
     cameraShake = Math.max(cameraShake, isBeam ? 0.22 + charge * 0.12 : 0.1);
   }
@@ -713,21 +714,30 @@ try {
     if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
     for (let i = abilityProjectiles.length - 1; i >= 0; i--) {
       const shot = abilityProjectiles[i];
-      const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);
-      shot.mesh.position.addScaledVector(shot.direction, step);
-      shot.distance += step;
+      if (shot.hit && shot.kind === "kame") {
+        shot.lingerTime -= dt;
+      } else {
+        const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);
+        shot.mesh.position.addScaledVector(shot.direction, step);
+        shot.distance += step;
+      }
       if (shot.kind === "kame") {
         beamTexture.offset.y = (beamTexture.offset.y - dt * 2.8) % 1;
         shot.mesh.scale.x = 1 + Math.sin(clock.elapsedTime * 24) * 0.035;
         shot.mesh.scale.z = 1 + Math.cos(clock.elapsedTime * 21) * 0.035;
       }
       const hitDistance = Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ);
-      if (hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {
+      if (!shot.hit && hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {
         dummyHitTime = 0.22;
         gainPunchXp(shot.kind === "kame" ? Math.round(55 + shot.charge * 25) : 30);
-        shot.distance = shot.maxDistance;
+        if (shot.kind === "kame") {
+          shot.hit = true;
+          shot.lingerTime = 2.5;
+        } else {
+          shot.distance = shot.maxDistance;
+        }
       }
-      if (shot.distance >= shot.maxDistance) {
+      if ((shot.kind === "kame" && shot.hit && shot.lingerTime <= 0) || shot.distance >= shot.maxDistance) {
         scene.remove(shot.mesh);
         shot.geometry.dispose();
         shot.material.dispose();
