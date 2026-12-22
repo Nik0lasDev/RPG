@@ -162,6 +162,33 @@ try {
     if (groundY !== null) addCube(x, groundY + size * 0.3, z, size, size * 0.6, size, rockMat);
   }
 
+  // Training dummy hidden behind the north-west mountain, built only from cubes.
+  const dummyX = -60;
+  const dummyZ = -57;
+  const dummyGround = surfaceAt(dummyX, dummyZ) ?? 0.38;
+  const dummy = new THREE.Group();
+  const dummyWood = new THREE.MeshStandardMaterial({ color: 0x98633b, roughness: 1 });
+  const dummyDark = new THREE.MeshStandardMaterial({ color: 0x49352a, roughness: 1 });
+  const dummyCloth = new THREE.MeshStandardMaterial({ color: 0x8a3028, roughness: 1 });
+  const dummyHead = new THREE.MeshStandardMaterial({ color: 0xb9824d, roughness: 1 });
+  addCube(0, 1.45, 0, 0.62, 1.35, 0.42, dummyCloth, dummy);
+  addCube(0, 2.42, 0, 0.72, 0.62, 0.62, dummyHead, dummy);
+  addCube(0, 0.68, 0, 0.48, 0.16, 0.48, dummyDark, dummy);
+  const dummyArms = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.52, 1.92, 0);
+    dummy.add(arm);
+    addCube(0, -0.38, 0, 0.24, 0.9, 0.28, dummyWood, arm);
+    dummyArms.push(arm);
+  }
+  addCube(0, 3.0, 0, 0.9, 0.16, 0.75, dummyDark, dummy);
+  addCube(-0.22, 2.4, -0.32, 0.08, 0.08, 0.04, dummyDark, dummy);
+  addCube(0.22, 2.4, -0.32, 0.08, 0.08, 0.04, dummyDark, dummy);
+  dummy.position.set(dummyX, dummyGround, dummyZ);
+  dummy.rotation.y = Math.PI;
+  scene.add(dummy);
+
   // Spawn pad: beveled white tile and a restrained geometric sun emblem.
   const pad = new THREE.Group();
   const padBase = new THREE.Mesh(
@@ -308,7 +335,7 @@ try {
   const resumeButton = document.querySelector("#resume-game");
   const resetButton = document.querySelector("#reset-player");
   let isPaused = false;
-  let yaw = 0.42, pitch = 0.68, distance = 300;
+  let yaw = 0.42, pitch = 0.3, distance = 14;
   let dragging = false, lastX = 0, lastY = 0;
   let grounded = true;
   let verticalVelocity = 0;
@@ -362,6 +389,21 @@ try {
   const keyUp = e => keys.delete(e.code);
   addEventListener("keydown", keyDown);
   addEventListener("keyup", keyUp);
+  const punchArm = limbs.find(limb => !limb.leg && limb.side === 1);
+  let punchTime = 0;
+  let dummyHitTime = 0;
+  const punchDuration = 0.28;
+  function punch() {
+    if (isPaused || punchTime > 0) return;
+    punchTime = punchDuration;
+    const dx = dummyX - avatar.position.x;
+    const dz = dummyZ - avatar.position.z;
+    if (Math.hypot(dx, dz) < 4.2) dummyHitTime = 0.22;
+  }
+  renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+  renderer.domElement.addEventListener("pointerdown", e => {
+    if (e.button === 0) punch();
+  });
   renderer.domElement.addEventListener("pointerdown", e => {
     if (isPaused) return;
     dragging = true; lastX=e.clientX; lastY=e.clientY;
@@ -377,13 +419,25 @@ try {
   });
   renderer.domElement.addEventListener("wheel", e => {
     if (isPaused) return;
-    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,20,380);
+    distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,6,380);
   }, {passive:true});
 
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
+    if (punchTime > 0) {
+      punchTime = Math.max(0, punchTime - dt);
+      const progress = 1 - punchTime / punchDuration;
+      const swing = Math.sin(progress * Math.PI);
+      if (punchArm) punchArm.hip.rotation.x = -1.75 * swing;
+    }
+    if (dummyHitTime > 0) {
+      dummyHitTime = Math.max(0, dummyHitTime - dt);
+      dummy.rotation.x = -Math.sin((dummyHitTime / 0.22) * Math.PI) * 0.12;
+    } else {
+      dummy.rotation.x = THREE.MathUtils.damp(dummy.rotation.x, 0, 10, dt);
+    }
     if (!isPaused) {
     const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
