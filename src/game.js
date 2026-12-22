@@ -472,7 +472,7 @@ try {
     addCube(0, 0, 0, 0.22, 0.78, 0.22, markerMat, marker);
     addCube(0, -0.52, 0, 0.22, 0.22, 0.22, markerMat, marker);
     marker.position.y = 4.15; npc.add(marker);
-    npc.position.set(island.x, (surfaceAt(island.x, island.z) ?? island.height) - 0.56, island.z);
+    npc.position.set(island.x, (surfaceAt(island.x, island.z) ?? island.height) - 0.02, island.z);
     scene.add(npc);
 
     const enemy = new THREE.Group();
@@ -1236,11 +1236,15 @@ try {
       if(distanceToPlayer<30 && Math.abs(avatar.position.y-mob.model.position.y)<18) {
         if(distanceToPlayer>2.8) {
           const step=Math.min(distanceToPlayer-2.8, (group.boss?3.1:2.5)*dt);
-          mob.model.position.x += dx/distanceToPlayer*step;
-          mob.model.position.z += dz/distanceToPlayer*step;
-          mob.model.rotation.y=Math.atan2(-dx,-dz);
-          const floor=surfaceAt(mob.model.position.x,mob.model.position.z);
-          if(floor!==null) mob.model.position.y=THREE.MathUtils.damp(mob.model.position.y,floor,12,dt);
+          const nextX=mob.model.position.x+dx/distanceToPlayer*step;
+          const nextZ=mob.model.position.z+dz/distanceToPlayer*step;
+          const floor=surfaceAt(nextX,nextZ);
+          if(floor!==null) {
+            mob.model.position.x=nextX;
+            mob.model.position.z=nextZ;
+            mob.model.position.y=THREE.MathUtils.damp(mob.model.position.y,floor,12,dt);
+            mob.model.rotation.y=Math.atan2(-dx,-dz);
+          }
         } else if(mob.attackCooldown<=0 && playerInvulnerability<=0 && Math.abs(avatar.position.y-mob.model.position.y)<5) {
           playerHealth=Math.max(0,playerHealth-(group.boss?14:8));
           playerInvulnerability=0.72; mob.attackCooldown=1.35;
