@@ -55,3 +55,66 @@
 @media(max-width:700px){.multiplayer-toggle{top:58px;right:12px;padding:8px 9px;font-size:9px}.multiplayer-card{padding:18px}}
 
 .super-saiyan-card{border-color:#f5d36b55;background:#a7832718}.super-saiyan-card strong{color:#ffe18a}.super-saiyan-card button{border-color:#ffe18a;background:#e9c75e;color:#4b3810}.super-saiyan-card button[hidden]{display:none}
+
+
+/* Roblox-inspired presentation pass: bright toy-like colors, chunky controls and clear HUD. */
+:root{color-scheme:light}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#75c9ff;color:#172b45}
+.player-hud{left:22px;bottom:22px;width:min(292px,calc(100vw - 30px));padding:15px 17px;border:3px solid #fff;border-radius:16px;background:linear-gradient(145deg,#183b69f2,#102c55ed);box-shadow:0 5px 0 #102344,0 10px 24px #12395a55;backdrop-filter:blur(8px)}
+.health-heading,.progress-heading{font-size:11px;font-weight:900;letter-spacing:.1em;text-shadow:0 1px 2px #0004}
+.health-track,.progress-track{height:13px;border:2px solid #fff8;border-radius:99px;background:#10213b;box-shadow:inset 0 2px 4px #0005}
+.health-fill{border-radius:99px;background:linear-gradient(180deg,#ff8a85,#f13d55 70%,#d72a42);box-shadow:inset 0 2px 1px #fff8,0 0 12px #ff506c88}
+.xp-track span{border-radius:99px;background:linear-gradient(180deg,#d5ff7d,#64d843);box-shadow:inset 0 2px 1px #fff9,0 0 10px #83ff6288}
+.energy-track span{border-radius:99px;background:linear-gradient(180deg,#baf5ff,#21a8f3);box-shadow:inset 0 2px 1px #fff9,0 0 10px #48c8ff88}
+.pause-toggle,.abilities-toggle,.multiplayer-toggle{top:16px;min-height:42px;padding:10px 15px;border:2px solid #fff;border-radius:12px;background:linear-gradient(180deg,#438be7,#2460bd);box-shadow:0 4px 0 #17437f,0 7px 14px #15375b55;color:#fff;font-size:11px;font-weight:950;text-shadow:0 1px 2px #1238;backdrop-filter:none;transition:transform .12s,filter .12s}
+.pause-toggle{right:16px;background:linear-gradient(180deg,#f46b64,#d93c4e);box-shadow:0 4px 0 #98283b,0 7px 14px #15375b55}
+.abilities-toggle{right:128px;background:linear-gradient(180deg,#3ec6ed,#1686ca);box-shadow:0 4px 0 #116091,0 7px 14px #15375b55}
+.multiplayer-toggle{right:310px;background:linear-gradient(180deg,#45d69d,#15976c);box-shadow:0 4px 0 #08734f,0 7px 14px #15375b55}
+.pause-toggle:hover,.abilities-toggle:hover,.multiplayer-toggle:hover,.sprint-button:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.pause-toggle:active,.abilities-toggle:active,.multiplayer-toggle:active,.sprint-button:active{transform:translateY(2px)}
+.sprint-button{right:24px;bottom:24px;min-width:126px;min-height:58px;border:3px solid #fff;border-radius:15px;background:linear-gradient(180deg,#ffc64f,#f18b22);box-shadow:0 5px 0 #a64e14,0 10px 20px #14385a66;color:#fff;font-size:13px;text-shadow:0 2px 2px #8c471f}
+.sprint-button:active,.sprint-button.sprinting{background:linear-gradient(180deg,#ffe17b,#f5a52e);box-shadow:0 2px 0 #a64e14,0 4px 10px #14385a66,inset 0 2px 5px #a64e1444}
+.pause-menu,.abilities-menu,.multiplayer-panel{background:#102b4bb8;backdrop-filter:blur(8px)}
+.pause-panel,.abilities-panel,.multiplayer-card{border:3px solid #fff;border-radius:18px;background:linear-gradient(155deg,#367ec5,#194477);box-shadow:0 7px 0 #0e315b,0 22px 70px #071d36a8;color:#fff}
+.pause-eyebrow,.abilities-eyebrow,.multiplayer-eyebrow{color:#aeeaff}
+.pause-panel h1,.abilities-heading h2,.multiplayer-heading h2{font-weight:1000;letter-spacing:.045em;text-shadow:0 3px 0 #102e54}
+.pause-description,.multiplayer-description{color:#e1f5ff}
+.pause-panel button,.abilities-panel button,.multiplayer-card button{border-radius:10px;font-weight:950}
+.pause-primary,.multiplayer-primary{border:2px solid #fff;background:linear-gradient(180deg,#b7f46d,#6bc93e);box-shadow:0 4px 0 #347d2c;color:#1d4920}
+.pause-secondary{border:2px solid #ffffff80;background:#ffffff18}
+.pause-controls{border-color:#ffffff40}
+.pause-controls>span{color:#aeeaff}
+.pause-controls p{color:#f2f9ff}
+.pause-controls kbd,.quest-interaction-hint kbd{border:2px solid #ffffff70;border-radius:7px;background:#12365d;color:#fff}
+.abilities-panel{background:linear-gradient(155deg,#167bb8,#174779)}
+.ability-color-label,.ability-card,.kaioken-card,.multiplayer-room{border:2px solid #ffffff55;border-radius:12px;background:#ffffff16}
+.ability-card strong,.kaioken-card strong{font-size:12px;font-weight:950}
+.ability-card span,.ability-card small,.kaioken-card span{color:#e0f4ff}
+.ability-card button{border:2px solid #fff;border-radius:9px;background:linear-gradient(180deg,#fff,#c8f0ff);box-shadow:0 3px 0 #6b9bb6;color:#16405e}
+.ability-card button:disabled{border-color:#ffffff50;background:#667f96;color:#dce7ef;box-shadow:none}
+.kaioken-card{border-color:#ffb0a0;background:#ff51451e}
+.kaioken-card strong{color:#ffd0c9}
+.kaioken-card button{border:2px solid #fff;border-radius:9px;background:linear-gradient(180deg,#ff8b76,#e34542);box-shadow:0 3px 0 #9b2d32}
+.super-saiyan-card{border-color:#ffe58a;background:#ffc92825}
+.super-saiyan-card strong{color:#fff0a8}
+.super-saiyan-card button{border:2px solid #fff;background:linear-gradient(180deg,#ffe98a,#f3b832);box-shadow:0 3px 0 #a66b16;color:#573b08}
+.quest-panel{top:78px;border:3px solid #fff;border-radius:15px;background:linear-gradient(145deg,#204e80f5,#17375ff5);box-shadow:0 5px 0 #102c51,0 10px 26px #102c5166;backdrop-filter:blur(8px)}
+.quest-panel-eyebrow{color:#ffe58a}
+.quest-panel h2{font-size:18px;font-weight:950;text-shadow:0 2px 0 #102c51}
+.quest-panel p{color:#e3f4ff}
+.quest-interaction-hint{color:#ffe58a}
+.multiplayer-card{background:linear-gradient(155deg,#197f77,#14514f)}
+.multiplayer-eyebrow,.multiplayer-join label,.multiplayer-room span{color:#b5ffe7}
+.multiplayer-primary,.multiplayer-join button,.multiplayer-room button{border:2px solid #fff;border-radius:9px;box-shadow:0 3px 0 #155d4e}
+.multiplayer-join input{border:2px solid #ffffff70;border-radius:9px;background:#103d3c;color:#fff}
+.multiplayer-status,.multiplayer-note{color:#e0fff5}
+.multiplayer-leave{border:2px solid #fff;border-radius:9px;box-shadow:0 3px 0 #8c3030}
+button:focus-visible{outline:3px solid #fff49b!important;outline-offset:3px}
+@media(max-width:700px){
+ .player-hud{left:12px;bottom:14px;width:min(238px,calc(100vw - 24px));padding:11px 12px}
+ .pause-toggle{top:10px;right:10px}
+ .abilities-toggle{top:10px;right:106px}
+ .multiplayer-toggle{top:58px;right:10px}
+ .sprint-button{right:12px;bottom:16px;min-width:108px;min-height:52px}
+ .quest-panel{top:66px}
+}
