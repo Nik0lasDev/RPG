@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-40">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-41">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -77,6 +77,12 @@
       <div class="abilities-panel" role="dialog" aria-modal="false" aria-labelledby="abilities-title">
         <div class="abilities-heading"><div><span class="abilities-eyebrow">TÉCNICAS DE COMBATE</span><h2 id="abilities-title">HABILIDADES</h2></div><button id="abilities-close" class="abilities-close" type="button" aria-label="Fechar habilidades">×</button></div>
         <label class="ability-color-label" for="ability-color">COR DAS HABILIDADES <input id="ability-color" type="color" value="#42bfff"></label>
+        <div class="ability-variants" aria-label="Variações das habilidades">
+          <label>ESFERA DE KI<select id="ki-variant"><option value="balanced">Equilibrada</option><option value="rapid">Veloz · menor dano</option><option value="heavy">Pesada · maior dano</option></select></label>
+          <label>KAMEHAMEHA<select id="kame-variant"><option value="standard">Clássico</option><option value="focused">Concentrado · perfurante</option><option value="wide">Amplo · maior largura</option></select></label>
+          <label>KAIÔ-KEN<select id="kaioken-variant"><option value="x2">Kaiô-Ken x2</option><option value="x3">Kaiô-Ken x3 · alto risco</option></select></label>
+          <label>SUPER SAIYAJIN<select id="saiyan-variant"><option value="standard">Super Saiyajin</option><option value="ascended">Super Saiyajin Ascendido</option></select></label>
+        </div>
         <article class="ability-card"><div><strong>ESFERAS DE KI</strong><span>Desbloqueia no nível 2 · Custo: 20 energia · Atalho 1</span></div></article>
         <article class="ability-card"><div><strong>KAMEHAMEHA</strong><span>Desbloqueia no nível 5 · 35 energia + até 35 ao carregar · Atalho 2</span><small>Segure 2 para carregar e solte para disparar. Quanto maior a carga, maior e mais forte o feixe.</small></div></article>
         <p id="ability-status" class="ability-status">Suba de nível para desbloquear técnicas.</p>
@@ -117,6 +123,6 @@
     </section>
   </main>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script type="module" src="./src/game.js?v=3d-49"></script>
+  <script type="module" src="./src/game.js?v=3d-50"></script>
 </body>
 </html>
