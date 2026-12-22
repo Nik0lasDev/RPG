@@ -1219,15 +1219,52 @@ try {
   abilityGlow.position.set(0, 2.75, -1.2);
   abilityGlow.visible = false;
   avatar.add(abilityGlow);
-  const kaiokenAuraMaterial = new THREE.MeshBasicMaterial({
-    color: 0xff382d, transparent: true, opacity: 0.22,
-    blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true
-  });
-  const kaiokenAura = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 10), kaiokenAuraMaterial);
-  kaiokenAura.position.y = 2.05; kaiokenAura.visible = false; avatar.add(kaiokenAura);
-  const superSaiyanAuraMaterial = new THREE.MeshBasicMaterial({ color: 0xffd34e, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true });
-  const superSaiyanAura = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), superSaiyanAuraMaterial);
-  superSaiyanAura.position.y = 2.1; superSaiyanAura.visible = false; avatar.add(superSaiyanAura);
+  function createTransformationAura(primaryColor, glowColor, flameColor, count = 14) {
+    const group = new THREE.Group();
+    group.position.y = 1.55;
+    group.visible = false;
+    const outerMaterial = new THREE.MeshBasicMaterial({
+      color: primaryColor, transparent: true, opacity: 0.16,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const coreMaterial = new THREE.MeshBasicMaterial({
+      color: glowColor, transparent: true, opacity: 0.2,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const outer = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 14), outerMaterial);
+    outer.scale.set(1.05, 1.75, 0.78);
+    group.add(outer);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 12), coreMaterial);
+    core.scale.set(1, 1.6, 0.76);
+    group.add(core);
+    const flames = [];
+    const flameMaterial = new THREE.MeshBasicMaterial({
+      color: flameColor, transparent: true, opacity: 0.62,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const innerMaterial = new THREE.MeshBasicMaterial({
+      color: glowColor, transparent: true, opacity: 0.48,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const height = 0.8 + (i % 4) * 0.19;
+      const radius = 0.58 + (i % 3) * 0.07;
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.2 + (i % 3) * 0.035, height, 5, 1, true),
+        i % 3 === 0 ? innerMaterial : flameMaterial
+      );
+      flame.position.set(Math.cos(angle) * radius, 0.35 + height * 0.35, Math.sin(angle) * radius * 0.72);
+      flame.rotation.z = -Math.cos(angle) * 0.22;
+      flame.rotation.x = Math.sin(angle) * 0.18;
+      group.add(flame);
+      flames.push({ mesh: flame, angle, phase: i * 1.7, height });
+    }
+    avatar.add(group);
+    return { group, outer, core, outerMaterial, coreMaterial, flames };
+  }
+  const kaiokenAura = createTransformationAura(0xff241b, 0xffff9a, 0xff3b1f, 16);
+  const superSaiyanAura = createTransformationAura(0xffc629, 0xffffd0, 0xffe34c, 18);
   let superSaiyanActive = false;
   let abilityCastTime = 0;
   let abilityCastKind = null;
@@ -1752,19 +1789,28 @@ try {
       }
     }
     abilityGlow.visible = pose > 0.03;
-    kaiokenAura.visible = kaiokenActive;
-    superSaiyanAura.visible = superSaiyanActive;
+    kaiokenAura.group.visible = kaiokenActive;
+    superSaiyanAura.group.visible = superSaiyanActive;
     hairMat.color.set(superSaiyanActive ? 0xffd34e : 0x30251f);
-    if (superSaiyanActive) {
-      const pulse = 1 + Math.sin(clock.elapsedTime * 12) * 0.08;
-      superSaiyanAura.scale.set(1.25 * pulse, 1.8 * pulse, 1.25 * pulse);
-      superSaiyanAuraMaterial.opacity = 0.14 + Math.sin(clock.elapsedTime * 9) * 0.05;
-    }
-    if (kaiokenActive) {
-      const auraPulse = 1 + Math.sin(clock.elapsedTime * 15) * 0.09;
-      kaiokenAura.scale.set(1.2 * auraPulse, 1.75 * auraPulse, 1.2 * auraPulse);
-      kaiokenAuraMaterial.opacity = 0.16 + Math.sin(clock.elapsedTime * 11) * 0.06;
-    }
+    const animateAura = (aura, active, time, speed, intensity) => {
+      if (!active) return;
+      const pulse = 1 + Math.sin(time * speed) * 0.07;
+      aura.group.scale.set(1.08 * pulse, 1.02 + Math.sin(time * speed * 0.7) * 0.045, 1.08 * pulse);
+      aura.outerMaterial.opacity = 0.12 + (0.05 + Math.sin(time * speed * 0.8) * 0.025) * intensity;
+      aura.coreMaterial.opacity = 0.16 + (0.08 + Math.sin(time * speed * 1.2) * 0.04) * intensity;
+      aura.outer.rotation.y = time * 0.32;
+      aura.core.rotation.y = -time * 0.48;
+      for (const flame of aura.flames) {
+        const wave = Math.sin(time * speed + flame.phase);
+        flame.mesh.position.y = 0.3 + flame.height * (0.31 + wave * 0.07);
+        flame.mesh.scale.set(0.82 + wave * 0.2, 0.82 + Math.sin(time * speed * 1.35 + flame.phase) * 0.24, 0.82 + wave * 0.2);
+        flame.mesh.rotation.z = -Math.cos(flame.angle) * (0.18 + wave * 0.1);
+        flame.mesh.rotation.x = Math.sin(flame.angle) * (0.14 + wave * 0.08);
+        flame.mesh.material.opacity = 0.42 + (wave + 1) * 0.13;
+      }
+    };
+    animateAura(superSaiyanAura, superSaiyanActive, clock.elapsedTime, 10, 1.2);
+    animateAura(kaiokenAura, kaiokenActive, clock.elapsedTime, 15, 1.35);
     if (abilityGlow.visible) {
       const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
       const pulse = 1 + Math.sin(clock.elapsedTime * 18) * 0.12;
