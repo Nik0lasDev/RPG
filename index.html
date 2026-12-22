@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-30">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-31">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -55,6 +55,12 @@
         <p id="flight-status" class="ability-status" hidden>VOO DESBLOQUEADO · V para decolar</p>
       </div>
     </section>
+    <section id="quest-panel" class="quest-panel" aria-live="polite" hidden>
+      <div class="quest-panel-eyebrow" id="quest-npc-name">NPC</div>
+      <h2 id="quest-title">Missão</h2>
+      <p id="quest-description">Aproxime-se de um NPC para receber uma missão.</p>
+      <div class="quest-interaction-hint"><kbd>E</kbd> INTERAGIR</div>
+    </section>
     <section id="pause-menu" class="pause-menu" aria-hidden="true" inert>
       <div class="pause-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="pause-eyebrow">WORLD TEST</div>
@@ -72,6 +78,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./src/game.js?v=3d-30"></script>
+  <script type="module" src="./src/game.js?v=3d-31"></script>
 </body>
 </html>
