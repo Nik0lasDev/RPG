@@ -473,6 +473,8 @@ try {
   let multiplayerRoomId = "";
   let multiplayerIsHost = false;
   let lastNetworkSend = 0;
+  const remoteAbilityEffects = [];
+  const beamClashEffects = [];
 
   function setMultiplayerPanel(open) {
     multiplayerPanel.inert = !open;
@@ -481,6 +483,10 @@ try {
   }
   function setMultiplayerStatus(message) {
     multiplayerStatus.textContent = message;
+  }
+  function broadcastAbility(kind, charge = 0) {
+    if (!multiplayerPeer || multiplayerPeer.destroyed) return;
+    sendToRoom({ type: "ability", id: multiplayerPeer.id, kind, charge, color: abilityColorInput.value });
   }
   function createRemotePlayer(id, state) {
     if (!id || id === multiplayerPeer?.id) return null;
@@ -542,6 +548,13 @@ try {
     }
     if (message.type === "player-left" && typeof message.id === "string") {
       removeRemotePlayer(message.id);
+      return;
+    }
+    if (message.type === "ability" && typeof message.id === "string" && message.id !== multiplayerPeer?.id) {
+      const kind = message.kind === "kame" ? "kame" : message.kind === "ki" ? "ki" : null;
+      const charge = Number.isFinite(message.charge) ? THREE.MathUtils.clamp(message.charge, 0, 1.4) : 0;
+      const color = typeof message.color === "string" && /^#[0-9a-f]{6}$/i.test(message.color) ? message.color : "#42bfff";
+      if (kind) spawnRemoteAbility(message.id, kind, charge, color);
     }
   }
   function attachHostConnection(connection) {
@@ -561,8 +574,21 @@ try {
       }
       setMultiplayerStatus("Sala ativa. Compartilhe o código para outros jogadores entrarem.");
     });
+    connection.lastAttackAt = 0;
     connection.on("data", message => {
-      if (!message || message.type !== "state") return;
+      if (!message || typeof message !== "object") return;
+      if (message.type === "ability") {
+        const now = performance.now();
+        if (now - connection.lastAttackAt < 300 || !["ki","kame"].includes(message.kind)) return;
+        const safeMessage = { type: "ability", id: connection.peer, kind: message.kind,
+          charge: Number.isFinite(message.charge) ? THREE.MathUtils.clamp(message.charge, 0, 1.4) : 0,
+          color: typeof message.color === "string" && /^#[0-9a-f]{6}$/i.test(message.color) ? message.color : "#42bfff" };
+        connection.lastAttackAt = now;
+        handlePeerMessage(safeMessage, connection.peer);
+        sendToRoom(safeMessage);
+        return;
+      }
+      if (message.type !== "state") return;
       const state = message.state;
       if (!state || ![state.x,state.y,state.z,state.yaw].every(Number.isFinite)) return;
       const safeState = {
@@ -867,6 +893,7 @@ try {
     if (e.code === "KeyG" && !e.repeat) startKameCharge();
     if (e.code === "KeyV" && !e.repeat) toggleFlight();
     if (e.code === "KeyR" && !e.repeat) toggleKaioken();
+    if (e.code === "KeyT" && !e.repeat) toggleSuperSaiyan();
     if ((e.code === "ControlLeft" || e.code === "ControlRight") && !e.repeat) sprintRequested = true;
     if (e.code === "KeyE" && !e.repeat) { e.preventDefault(); interactWithQuestNpc(); }
     if (e.code === "Space" && !e.repeat && grounded) {
@@ -1024,6 +1051,12 @@ try {
     else questDescription.textContent = "Missão em andamento: mantenha o Kaioken ativo por 8 segundos.";
     refreshAbilities();
   }
+  function toggleSuperSaiyan() {
+    if (isPaused || level < 10) return;
+    if (!superSaiyanActive && energy < 20) return;
+    superSaiyanActive = !superSaiyanActive;
+    refreshAbilities();
+  }
   function toggleKaioken() {
     if (isPaused || (!kaioTraining.accepted && !kaioTraining.completed)) return;
     if (!kaiokenActive) {
@@ -1138,6 +1171,7 @@ try {
   const abilityStatus = document.querySelector("#ability-status");
   const kaiokenStatus = document.querySelector("#kaioken-status");
   const kaiokenButton = document.querySelector("#kaioken-toggle");
+  const superSaiyanButton = document.querySelector("#super-saiyan-toggle");
   const abilityProjectiles = [];
   const abilityColor = new THREE.Color(abilityColorInput.value);
   function createBeamTexture() {
@@ -1191,6 +1225,10 @@ try {
   });
   const kaiokenAura = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 10), kaiokenAuraMaterial);
   kaiokenAura.position.y = 2.05; kaiokenAura.visible = false; avatar.add(kaiokenAura);
+  const superSaiyanAuraMaterial = new THREE.MeshBasicMaterial({ color: 0xffd34e, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true });
+  const superSaiyanAura = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), superSaiyanAuraMaterial);
+  superSaiyanAura.position.y = 2.1; superSaiyanAura.visible = false; avatar.add(superSaiyanAura);
+  let superSaiyanActive = false;
   let abilityCastTime = 0;
   let abilityCastKind = null;
   let abilityCastCharge = 0;
@@ -1222,6 +1260,12 @@ try {
     if (!kiUnlocked) abilityStatus.textContent = "Esferas de Ki: desbloqueia no nível 2.";
     else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
     else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
+    if (superSaiyanButton) {
+      superSaiyanButton.hidden = level < 10;
+      superSaiyanButton.textContent = superSaiyanActive ? "DESATIVAR · T" : "TRANSFORMAR · T";
+      superSaiyanButton.setAttribute("aria-pressed", String(superSaiyanActive));
+      superSaiyanButton.disabled = !superSaiyanActive && energy < 20;
+    }
     if (kaiokenButton) {
       kaiokenButton.hidden = !kaioTraining.accepted && !kaioTraining.completed;
       kaiokenButton.textContent = kaiokenActive ? "DESATIVAR · R" : "ATIVAR · R";
@@ -1245,9 +1289,42 @@ try {
     abilityCastCharge = charge;
     abilityCastTime = kind === "kame" ? 0.62 : 0.42;
   }
+  function spawnRemoteAbility(ownerId, kind, charge, color) {
+    const owner = remotePlayers.get(ownerId);
+    if (!owner) return;
+    const beam = kind === "kame";
+    const power = beam ? 1 + charge / 1.4 * 2.2 : 1;
+    const direction = new THREE.Vector3(-Math.sin(owner.yaw), 0, -Math.cos(owner.yaw));
+    const length = 34 + charge * 12;
+    const mesh = beam ? new THREE.Group() : new THREE.Mesh(
+      new THREE.SphereGeometry(0.48, 16, 12),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    if (beam) {
+      mesh.add(
+        new THREE.Mesh(new THREE.CylinderGeometry(0.48 * power, 0.78 * power, 1, 32, 1, true),
+          new THREE.MeshBasicMaterial({ color, map: beamTexture, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })),
+        new THREE.Mesh(new THREE.CylinderGeometry(0.18 * power, 0.3 * power, 1.005, 20, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }))
+      );
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
+      mesh.scale.set(1, length, 1);
+    }
+    scene.add(mesh);
+    remoteAbilityEffects.push({ ownerId, kind, mesh, direction, age: 0, duration: beam ? 2.6 : 1.9, length, power, radius: beam ? 1.2 * power : 0.75, clashed: false });
+  }
+  function createBeamClash(position) {
+    const material = new THREE.MeshBasicMaterial({ color: 0xf5fbff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true });
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1), material);
+    mesh.position.copy(position);
+    scene.add(mesh);
+    beamClashEffects.push({ mesh, material, age: 0 });
+    cameraShake = Math.max(cameraShake, 0.3);
+    setMultiplayerStatus("CLASH DE KAMEHAMEHA! Os raios se encontraram.");
+  }
   function spawnAbility(kind, charge = 0) {
     const isBeam = kind === "kame";
-    const power = isBeam ? 1 + charge / 1.4 * 2.2 : 1;
+    const power = isBeam ? (1 + charge / 1.4 * 2.2) * (superSaiyanActive ? 1.5 : 1) : (superSaiyanActive ? 1.35 : 1);
     const forward = new THREE.Vector3(-Math.sin(avatar.rotation.y), 0, -Math.cos(avatar.rotation.y));
     let projectile;
     let geometry;
@@ -1302,6 +1379,7 @@ try {
     energy -= 20;
     playAbilityAnimation("ki");
     spawnAbility("ki");
+    broadcastAbility("ki");
     refreshProgress();
     refreshAbilities();
   }
@@ -1322,11 +1400,13 @@ try {
     kameCharge = 0;
     playAbilityAnimation("kame", charge);
     spawnAbility("kame", charge);
+    broadcastAbility("kame", charge);
     refreshProgress();
     refreshAbilities();
   }
   kiFireButton.addEventListener("click", fireKi);
   kaiokenButton.addEventListener("click", toggleKaioken);
+  superSaiyanButton.addEventListener("click", toggleSuperSaiyan);
   kameFireButton.addEventListener("pointerdown", event => {
     event.preventDefault();
     kamePointerHeld = true;
@@ -1356,6 +1436,10 @@ try {
         if (!keys.has("ControlLeft") && !keys.has("ControlRight")) stopSprint();
       }
       sprintButton.disabled = energy <= 0;
+      if (superSaiyanActive) {
+        energy = Math.max(0, energy - 8 * dt);
+        if (energy <= 0) { superSaiyanActive = false; refreshAbilities(); }
+      }
       if (kaiokenActive) {
         playerHealth = Math.max(1, playerHealth - 2.5 * dt);
         if (playerHealth <= 1) {
@@ -1401,7 +1485,7 @@ try {
           const dx=mob.model.position.x-avatar.position.x,dz=mob.model.position.z-avatar.position.z;
           const d=Math.hypot(dx,dz), dot=d>0?(facingX*dx+facingZ*dz)/d:1;
           if(d<5.8&&dot>0.35&&Math.abs(mob.model.position.y-avatar.position.y)<5)
-            damageQuestEnemy(mob,Math.round(38*(kaiokenActive?1.7:1)));
+            damageQuestEnemy(mob,Math.round(38*(kaiokenActive?1.7:1)*(superSaiyanActive?1.5:1)));
         }
         gainPunchXp(hitDummy ? 40 : 20);
         createShockwave();
@@ -1415,6 +1499,65 @@ try {
     sprintButton.disabled = energy <= 0;
     refreshAbilities();
     if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
+    for (let i = remoteAbilityEffects.length - 1; i >= 0; i--) {
+      const effect = remoteAbilityEffects[i];
+      const owner = remotePlayers.get(effect.ownerId);
+      effect.age += dt;
+      const progress = Math.min(1, effect.age / effect.duration);
+      if (!owner || progress >= 1) {
+        scene.remove(effect.mesh);
+        effect.mesh.traverse?.(part => {
+          if (!part.isMesh) return;
+          part.geometry?.dispose?.();
+          if (Array.isArray(part.material)) part.material.forEach(material => material.dispose());
+          else part.material?.dispose?.();
+        });
+        if (!effect.mesh.isGroup) {
+          effect.mesh.geometry?.dispose?.();
+          effect.mesh.material?.dispose?.();
+        }
+        remoteAbilityEffects.splice(i, 1);
+        continue;
+      }
+      const forward = new THREE.Vector3(-Math.sin(owner.yaw), 0, -Math.cos(owner.yaw));
+      effect.direction.copy(forward);
+      if (effect.kind === "kame") {
+        const shrink = 1 - progress;
+        const activeLength = effect.length * shrink;
+        effect.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+        effect.mesh.scale.set(shrink, activeLength, shrink);
+        effect.mesh.position.copy(owner.model.position).add(new THREE.Vector3(0, 2.65, 0)).addScaledVector(forward, 0.9 + activeLength * 0.5);
+      } else {
+        effect.mesh.position.copy(owner.model.position).add(new THREE.Vector3(0, 2.45, 0)).addScaledVector(forward, 1.35 + Math.min(62, effect.age * 34));
+      }
+      if (effect.kind === "kame" && !effect.clashed) {
+        for (const localShot of abilityProjectiles) {
+          if (localShot.kind !== "kame" || localShot.lingerTime <= 0 || localShot.clashed) continue;
+          if (localShot.direction.dot(effect.direction) < -0.72 &&
+              localShot.mesh.position.distanceTo(effect.mesh.position) < localShot.radius + effect.radius + 5) {
+            localShot.clashed = true;
+            effect.clashed = true;
+            localShot.lingerTime = Math.min(localShot.lingerTime, 0.75);
+            effect.duration = Math.min(effect.duration, effect.age + 0.75);
+            createBeamClash(localShot.mesh.position.clone().lerp(effect.mesh.position, 0.5));
+            break;
+          }
+        }
+      }
+    }
+    for (let i = beamClashEffects.length - 1; i >= 0; i--) {
+      const clash = beamClashEffects[i];
+      clash.age += dt;
+      const progress = Math.min(1, clash.age / 0.7);
+      clash.mesh.scale.setScalar(0.35 + progress * 2.2);
+      clash.material.opacity = 0.9 * (1 - progress);
+      if (progress >= 1) {
+        scene.remove(clash.mesh);
+        clash.mesh.geometry.dispose();
+        clash.material.dispose();
+        beamClashEffects.splice(i, 1);
+      }
+    }
     for (let i = abilityProjectiles.length - 1; i >= 0; i--) {
       const shot = abilityProjectiles[i];
       if (shot.kind === "kame") {
@@ -1449,7 +1592,7 @@ try {
         dummyHitTime=0.22;gainPunchXp(shot.kind==="kame"?Math.round(55+shot.charge*25):30);shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }else if(hitQuestEnemy){
-        damageQuestEnemy(hitQuestEnemy,Math.round((shot.kind==="kame"?90+shot.charge*55:48)*(kaiokenActive?1.7:1)));shot.hit=true;
+        damageQuestEnemy(hitQuestEnemy,Math.round((shot.kind==="kame"?90+shot.charge*55:48)*(kaiokenActive?1.7:1)*(superSaiyanActive?1.5:1)));shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }
       if ((shot.kind === "kame" && shot.lingerTime <= 0) || (shot.kind !== "kame" && shot.distance >= shot.maxDistance)) {
@@ -1610,6 +1753,13 @@ try {
     }
     abilityGlow.visible = pose > 0.03;
     kaiokenAura.visible = kaiokenActive;
+    superSaiyanAura.visible = superSaiyanActive;
+    hairMat.color.set(superSaiyanActive ? 0xffd34e : 0x30251f);
+    if (superSaiyanActive) {
+      const pulse = 1 + Math.sin(clock.elapsedTime * 12) * 0.08;
+      superSaiyanAura.scale.set(1.25 * pulse, 1.8 * pulse, 1.25 * pulse);
+      superSaiyanAuraMaterial.opacity = 0.14 + Math.sin(clock.elapsedTime * 9) * 0.05;
+    }
     if (kaiokenActive) {
       const auraPulse = 1 + Math.sin(clock.elapsedTime * 15) * 0.09;
       kaiokenAura.scale.set(1.2 * auraPulse, 1.75 * auraPulse, 1.2 * auraPulse);
