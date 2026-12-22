@@ -36,8 +36,8 @@
 <body>
   <main id="game" aria-label="Mundo 3D">
     <section class="player-hud" aria-label="Status do jogador">
-      <div class="health-heading"><span class="health-icon" aria-hidden="true">♥</span><span>VIDA</span><strong>100 / 100</strong></div>
-      <div class="health-track" role="img" aria-label="Vida: 100 de 100"><span class="health-fill"></span></div>
+      <div class="health-heading"><span class="health-icon" aria-hidden="true">♥</span><span>VIDA</span><strong id="health-value">100 / 100</strong></div>
+      <div class="health-track" role="img" aria-label="Vida: 100 de 100"><span id="health-fill" class="health-fill"></span></div>
       <div class="progress-heading"><span>XP · NÍVEL <strong id="level-value">1</strong></span><strong id="xp-value">0 / 100</strong></div>
       <div class="progress-track xp-track" role="img" aria-label="Experiência"><span id="xp-fill"></span></div>
       <div class="progress-heading energy-heading"><span>ENERGIA</span><strong id="energy-value">100 / 100</strong></div>
@@ -87,6 +87,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./src/game.js?v=3d-35"></script>
+  <script type="module" src="./src/game.js?v=3d-36"></script>
 </body>
 </html>
