@@ -938,7 +938,8 @@ try {
         level: THREE.MathUtils.clamp(savedLevel, 1, 100000),
         xp: THREE.MathUtils.clamp(savedXp, 0, 100000000),
         weights: saved.weights === true,
-        equippedWeights: typeof saved.equippedWeights === "boolean" ? saved.equippedWeights : saved.weights === true
+        equippedWeights: typeof saved.equippedWeights === "boolean" ? saved.equippedWeights : saved.weights === true,
+        kiVariant: saved.kiVariant, kameVariant: saved.kameVariant, kaiokenVariant: saved.kaiokenVariant, saiyanVariant: saved.saiyanVariant
       };
     } catch {
       return { xp: 0, level: 1, weights: false };
@@ -953,7 +954,11 @@ try {
   let energy = 100;
   function savePlayerProgress() {
     try {
-      localStorage.setItem(progressStorageKey, JSON.stringify({ level, xp, weights: hasWeights, equippedWeights: weightsEquipped }));
+      localStorage.setItem(progressStorageKey, JSON.stringify({
+        level, xp, weights: hasWeights, equippedWeights: weightsEquipped,
+        kiVariant: selectedVariants?.ki ?? "balanced", kameVariant: selectedVariants?.kame ?? "standard",
+        kaiokenVariant: selectedVariants?.kaioken ?? "x2", saiyanVariant: selectedVariants?.saiyan ?? "standard"
+      }));
     } catch {
       // Progress remains playable if browser storage is disabled or full.
     }
@@ -1083,6 +1088,8 @@ try {
       if (superSaiyanPresses >= transformationClicksNeeded()) {
         superSaiyanPresses = 0;
         superSaiyanActive = true;
+        kaiokenActive = false;
+        kaiokenPresses = 0;
         beginTransformation();
       }
     }
@@ -1100,6 +1107,8 @@ try {
       if (kaiokenPresses >= transformationClicksNeeded()) {
         kaiokenPresses = 0;
         kaiokenActive = true;
+        superSaiyanActive = false;
+        superSaiyanPresses = 0;
         beginTransformation();
       }
     }
@@ -1244,6 +1253,15 @@ try {
   const superSaiyanButton = document.querySelector("#super-saiyan-toggle");
   const abilityProjectiles = [];
   const abilityColor = new THREE.Color(abilityColorInput.value);
+  const variantControls = { ki: document.querySelector("#ki-variant"), kame: document.querySelector("#kame-variant"), kaioken: document.querySelector("#kaioken-variant"), saiyan: document.querySelector("#saiyan-variant") };
+  const validVariants = { ki: ["balanced","rapid","heavy"], kame: ["standard","focused","wide"], kaioken: ["x2","x3"], saiyan: ["standard","ascended"] };
+  const selectedVariants = Object.fromEntries(Object.entries(variantControls).map(([kind, control]) => {
+    const saved = savedProgress[kind + "Variant"];
+    const value = validVariants[kind].includes(saved) ? saved : control.value;
+    control.value = value;
+    return [kind, value];
+  }));
+  const getTransformationPower = () => ({ kaioken: selectedVariants.kaioken === "x3" ? 2.25 : 1.7, saiyan: selectedVariants.saiyan === "ascended" ? 1.9 : 1.5 });
   function createBeamTexture() {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -1370,6 +1388,14 @@ try {
     abilityColor.set(abilityColorInput.value);
     abilityGlowMaterial.color.copy(abilityColor);
   });
+  for (const [kind, control] of Object.entries(variantControls)) {
+    control.addEventListener("change", () => {
+      if (!validVariants[kind].includes(control.value)) return;
+      selectedVariants[kind] = control.value;
+      savePlayerProgress();
+      refreshAbilities();
+    });
+  }
   function refreshAbilities() {
     const kiUnlocked = level >= abilityUnlocks.ki;
     const kameUnlocked = level >= abilityUnlocks.kame;
@@ -1383,13 +1409,13 @@ try {
     kameFireButton.disabled = !kameUnlocked || (!kameCharging && energy < 35);
     if (!kiUnlocked) abilityStatus.textContent = "Esferas de Ki: desbloqueia no nível 2.";
     else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
-    else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
+    else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Variações selecionadas no menu. Cada disparo usa uma única variação.";
     const clicksNeeded = transformationClicksNeeded();
     if (superSaiyanButton) {
       superSaiyanButton.querySelector(".slot-name").textContent = superSaiyanActive
         ? "SAIYAJIN: DESLIGAR"
         : (level < 10 ? "NÍVEL 10" : (superSaiyanPresses ? `TRANSFORMANDO ${superSaiyanPresses}/${clicksNeeded}` : "SUPER SAIYAJIN"));
-      superSaiyanButton.querySelector(".slot-detail").textContent = level < 10 ? "BLOQUEADA" : (superSaiyanActive ? "ATIVA" : "8 ENERGIA/S");
+      superSaiyanButton.querySelector(".slot-detail").textContent = level < 10 ? "BLOQUEADA" : (superSaiyanActive ? "ATIVA" : (selectedVariants.saiyan === "ascended" ? "ASCENDIDO · 13 ENERGIA/S" : "8 ENERGIA/S"));
       superSaiyanButton.setAttribute("aria-pressed", String(superSaiyanActive));
       superSaiyanButton.disabled = !superSaiyanActive && (level < 10 || energy < 20);
     }
@@ -1397,7 +1423,7 @@ try {
       kaiokenButton.querySelector(".slot-name").textContent = kaiokenActive
         ? "KAIÔ-KEN: DESLIGAR"
         : (!kaioTraining.accepted && !kaioTraining.completed ? "SENHOR KAIO" : (kaiokenPresses ? `ATIVANDO ${kaiokenPresses}/${clicksNeeded}` : "KAIÔ-KEN"));
-      kaiokenButton.querySelector(".slot-detail").textContent = (!kaioTraining.accepted && !kaioTraining.completed) ? "TREINAMENTO" : (kaiokenActive ? "ATIVO · DRENA VIDA" : "DRENA VIDA");
+      kaiokenButton.querySelector(".slot-detail").textContent = (!kaioTraining.accepted && !kaioTraining.completed) ? "TREINAMENTO" : (kaiokenActive ? "ATIVO · " : "") + (selectedVariants.kaioken === "x3" ? "X3 · DRENA 4,5 VIDA/S" : "X2 · DRENA 2,5 VIDA/S");
       kaiokenButton.disabled = !kaiokenActive && ((!kaioTraining.accepted && !kaioTraining.completed) || playerHealth <= 10);
       kaiokenButton.setAttribute("aria-pressed", String(kaiokenActive));
     }
@@ -1454,7 +1480,10 @@ try {
   }
   function spawnAbility(kind, charge = 0) {
     const isBeam = kind === "kame";
-    const power = isBeam ? (1 + charge / 1.4 * 2.2) * (superSaiyanActive ? 1.5 : 1) : (superSaiyanActive ? 1.35 : 1);
+    const kiVariant = { balanced: { speed: 34, radius: 1, damage: 1 }, rapid: { speed: 48, radius: 0.72, damage: 0.78 }, heavy: { speed: 23, radius: 1.38, damage: 1.75 } }[selectedVariants.ki];
+    const kameVariant = { standard: { width: 1, length: 1, damage: 1 }, focused: { width: 0.72, length: 1.12, damage: 1.5 }, wide: { width: 1.55, length: 0.9, damage: 0.82 } }[selectedVariants.kame];
+    const transformationMultiplier = superSaiyanActive ? getTransformationPower().saiyan : (kaiokenActive ? getTransformationPower().kaioken : 1);
+    const power = isBeam ? (1 + charge / 1.4 * 2.2) * transformationMultiplier * kameVariant.damage : transformationMultiplier * kiVariant.damage;
     const forward = new THREE.Vector3(-Math.sin(avatar.rotation.y), 0, -Math.cos(avatar.rotation.y));
     let projectile;
     let geometry;
@@ -1464,26 +1493,26 @@ try {
     const beamLength = 34 + charge * 12;
     if (isBeam) {
       projectile = new THREE.Group();
-      geometry = new THREE.CylinderGeometry(0.48 * power, 0.78 * power, 1, 32, 1, true);
+      geometry = new THREE.CylinderGeometry(0.48 * power * kameVariant.width, 0.78 * power * kameVariant.width, 1, 32, 1, true);
       material = new THREE.MeshBasicMaterial({
         color: abilityColor.clone(), map: beamTexture, transparent: true,
         opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false,
         side: THREE.DoubleSide
       });
       projectile.add(new THREE.Mesh(geometry, material));
-      innerGeometry = new THREE.CylinderGeometry(0.18 * power, 0.3 * power, 1.005, 20, 1, true);
+      innerGeometry = new THREE.CylinderGeometry(0.18 * power * kameVariant.width, 0.3 * power * kameVariant.width, 1.005, 20, 1, true);
       innerMaterial = new THREE.MeshBasicMaterial({
         color: 0xffffff, transparent: true, opacity: 0.94,
         blending: THREE.AdditiveBlending, depthWrite: false
       });
       projectile.add(new THREE.Mesh(innerGeometry, innerMaterial));
       projectile.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
-      projectile.scale.set(1, beamLength, 1);
+      projectile.scale.set(1, beamLength * kameVariant.length, 1);
       projectile.position.copy(avatar.position)
         .add(new THREE.Vector3(0, 2.65, 0))
         .addScaledVector(forward, 0.9 + beamLength * 0.5);
     } else {
-      geometry = new THREE.SphereGeometry(0.48, 16, 12);
+      geometry = new THREE.SphereGeometry(0.48 * kiVariant.radius, 16, 12);
       material = new THREE.MeshBasicMaterial({
         color: abilityColor.clone(), transparent: true, opacity: 0.96,
         blending: THREE.AdditiveBlending, depthWrite: false
@@ -1496,11 +1525,12 @@ try {
     scene.add(projectile);
     abilityProjectiles.push({
       mesh: projectile, material, geometry, innerMaterial, innerGeometry,
-      direction: forward, speed: isBeam ? 0 : 34,
+      direction: forward, speed: isBeam ? 0 : kiVariant.speed,
       distance: 0, maxDistance: isBeam ? beamLength : 62,
-      radius: isBeam ? 1.2 * power : 0.75, kind, charge,
+      radius: isBeam ? 1.2 * power * kameVariant.width : 0.75 * kiVariant.radius, kind, charge,
       hit: false, lingerTime: isBeam ? 2.6 : 0,
-      beamLength, power
+      beamLength: beamLength * (isBeam ? kameVariant.length : 1),
+      power, damageMultiplier: isBeam ? kameVariant.damage : kiVariant.damage
     });
     cameraShake = Math.max(cameraShake, isBeam ? 0.22 + charge * 0.12 : 0.1);
   }
@@ -1570,11 +1600,11 @@ try {
       }
       sprintButton.disabled = energy <= 0;
       if (superSaiyanActive) {
-        energy = Math.max(0, energy - 8 * dt);
+        energy = Math.max(0, energy - (selectedVariants.saiyan === "ascended" ? 13 : 8) * dt);
         if (energy <= 0) { superSaiyanActive = false; refreshAbilities(); }
       }
       if (kaiokenActive) {
-        playerHealth = Math.max(1, playerHealth - 2.5 * dt);
+        playerHealth = Math.max(1, playerHealth - (selectedVariants.kaioken === "x3" ? 4.5 : 2.5) * dt);
         if (playerHealth <= 1) {
           kaiokenActive = false;
           if (!kaioTraining.completed) kaioTrainingTime = 0;
@@ -1618,7 +1648,7 @@ try {
           const dx=mob.model.position.x-avatar.position.x,dz=mob.model.position.z-avatar.position.z;
           const d=Math.hypot(dx,dz), dot=d>0?(facingX*dx+facingZ*dz)/d:1;
           if(d<5.8&&dot>0.35&&Math.abs(mob.model.position.y-avatar.position.y)<5)
-            damageQuestEnemy(mob,Math.round(38*(kaiokenActive?1.7:1)*(superSaiyanActive?1.5:1)));
+            damageQuestEnemy(mob,Math.round(38*(kaiokenActive?getTransformationPower().kaioken:1)*(superSaiyanActive?getTransformationPower().saiyan:1)));
         }
         gainPunchXp(hitDummy ? 40 : 20);
         createShockwave();
@@ -1725,7 +1755,7 @@ try {
         dummyHitTime=0.22;gainPunchXp(shot.kind==="kame"?Math.round(55+shot.charge*25):30);shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }else if(hitQuestEnemy){
-        damageQuestEnemy(hitQuestEnemy,Math.round((shot.kind==="kame"?90+shot.charge*55:48)*(kaiokenActive?1.7:1)*(superSaiyanActive?1.5:1)));shot.hit=true;
+        damageQuestEnemy(hitQuestEnemy,Math.round((shot.kind==="kame"?90+shot.charge*55:48)*shot.damageMultiplier*(kaiokenActive?getTransformationPower().kaioken/1.7:1)*(superSaiyanActive?getTransformationPower().saiyan/1.5:1)));shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }
       if ((shot.kind === "kame" && shot.lingerTime <= 0) || (shot.kind !== "kame" && shot.distance >= shot.maxDistance)) {
