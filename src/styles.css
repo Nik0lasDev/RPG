@@ -139,4 +139,4 @@ button:focus-visible{outline:3px solid #fff49b!important;outline-offset:3px}
 .equipment-status{margin:14px 0 0}
 .equipment-panel button:focus-visible,.equipment-toggle:focus-visible{outline:3px solid #fff49b;outline-offset:3px}
 @media(max-width:900px){.equipment-toggle{top:58px;right:12px}}
-@media(max-width:600px){.equipment-toggle{top:58px;right:12px;min-height:38px;padding:8px 10px;font-size:9px}.equipment-panel{padding:18px}.equipment-card{align-items:flex-start;flex-direction:column}.equipment-card button{width:100%}}
+@media(max-width:700px){.equipment-toggle{top:106px;right:12px}}\n@media(max-width:600px){.equipment-toggle{top:106px;right:12px;min-height:38px;padding:8px 10px;font-size:9px}.equipment-panel{padding:18px}.equipment-card{align-items:flex-start;flex-direction:column}.equipment-card button{width:100%}}
