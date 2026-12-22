@@ -1227,6 +1227,28 @@ try {
       // in front of the chest in the classic two-handed Kamehameha pose.
       arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.62 * pose, 15, dt);
     }
+    // Flight pose: arms reach forward, legs trail behind, and the torso leans
+    // slightly into the direction of travel. Smooth damping avoids snapping.
+    avatar.rotation.x = THREE.MathUtils.damp(avatar.rotation.x, isFlying ? -0.16 : 0, 8, dt);
+    if (isFlying) {
+      const flightCycle = clock.elapsedTime * (move.lengthSq() > 0 ? 5.5 : 2.4);
+      for (const limb of limbs) {
+        const targetX = limb.leg
+          ? -0.62 + Math.sin(flightCycle + (limb.side > 0 ? Math.PI : 0)) * 0.09
+          : 1.02 + Math.sin(flightCycle * 0.65) * 0.045;
+        limb.hip.rotation.x = THREE.MathUtils.damp(limb.hip.rotation.x, targetX, 9, dt);
+        limb.hip.rotation.z = THREE.MathUtils.damp(
+          limb.hip.rotation.z,
+          limb.leg ? 0 : limb.side * -0.1,
+          9,
+          dt
+        );
+      }
+    } else {
+      for (const limb of limbs) {
+        limb.hip.rotation.z = THREE.MathUtils.damp(limb.hip.rotation.z, 0, 10, dt);
+      }
+    }
     abilityGlow.visible = pose > 0.03;
     kaiokenAura.visible = kaiokenActive;
     if (kaiokenActive) {
