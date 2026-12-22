@@ -878,6 +878,7 @@ try {
   });
 
   const keyDown = e => {
+    if (e.target?.closest?.("input, textarea, select, [contenteditable=true]")) return;
     if (e.code === "Escape" || e.code === "KeyP") {
       e.preventDefault();
       if (!e.repeat) setPaused(!isPaused);
@@ -918,6 +919,7 @@ try {
   };
   addEventListener("keydown", keyDown);
   addEventListener("keyup", keyUp);
+  addEventListener("blur", () => { keys.clear(); releaseKameCharge(); });
   const punchArm = limbs.find(limb => !limb.leg && limb.side === 1);
   const xpFill = document.querySelector("#xp-fill");
   const xpValue = document.querySelector("#xp-value");
@@ -1401,7 +1403,7 @@ try {
     }
     if (kaiokenStatus) {
       kaiokenStatus.textContent = kaioTraining.completed
-        ? (kaiokenActive ? "KAIÔ-KEN ATIVO · dano aumentado · consome vida" : "KAIÔ-KEN DESBLOQUEADO · tecla R · consome vida")
+        ? (kaiokenActive ? "KAIÔ-KEN ATIVO · dano aumentado · consome vida" : "KAIÔ-KEN DESBLOQUEADO · atalho 3 · consome vida")
         : (level >= 15 ? "Treinamento do Kaioken: encontre o Senhor Kaio na pequena esfera a 100 unidades de altura." : "Kaioken: disponível a partir do nível 15.");
     }
     if (flightStatus) {
@@ -1536,8 +1538,10 @@ try {
   kaiokenButton.addEventListener("click", toggleKaioken);
   superSaiyanButton.addEventListener("click", toggleSuperSaiyan);
   kameFireButton.addEventListener("pointerdown", event => {
+    if (kameFireButton.disabled) return;
     event.preventDefault();
     kamePointerHeld = true;
+    kameFireButton.setPointerCapture(event.pointerId);
     startKameCharge();
   });
   for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -1548,6 +1552,7 @@ try {
     });
   }
   kameFireButton.addEventListener("contextmenu", event => event.preventDefault());
+  kameFireButton.addEventListener("click", () => { if (!kamePointerHeld && !kameCharging) startKameCharge(); });
 
   const clock = new THREE.Clock();
   function animate() {
