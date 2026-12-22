@@ -450,36 +450,65 @@ try {
   const questCharacters = questDefinitions.map(q => {
     const island = islandDefinitions[q.island];
     const npc = new THREE.Group();
-    const cloth = new THREE.MeshStandardMaterial({ color: [0x3f8fbd,0x8e70bd,0x4d9b75,0xc39a4c][q.island], roughness: 0.9 });
-    addCube(0, 2, 0, 1.05, 1.5, 0.72, cloth, npc);
-    addCube(0, 3.15, 0, 0.82, 0.82, 0.76, skin, npc);
-    addCube(0, 3.65, 0.02, 0.9, 0.22, 0.84, hairMat, npc);
-    addCube(-0.2, 3.2, -0.39, 0.09, 0.09, 0.035, faceMat, npc);
-    addCube(0.2, 3.2, -0.39, 0.09, 0.09, 0.035, faceMat, npc);
+    const cloth = new THREE.MeshStandardMaterial({ color: [0x347fae,0x7655a5,0x397e62,0xb58a3b][q.island], roughness: 0.88 });
+    const trim = new THREE.MeshStandardMaterial({ color: [0xd9e9f2,0xe5d4ff,0xd9efbd,0xffe0a0][q.island], metalness: 0.18, roughness: 0.55 });
+    const npcBoots = new THREE.MeshStandardMaterial({ color: 0x34343d, roughness: 0.95 });
+    addCube(0, 1.9, 0, 1.12, 1.72, 0.76, cloth, npc);
+    addCube(0, 1.05, -0.015, 1.18, 0.12, 0.8, trim, npc);
+    addCube(0, 2.85, 0, 0.88, 0.88, 0.82, skin, npc);
+    addCube(0, 3.34, 0.015, 0.98, 0.22, 0.9, hairMat, npc);
+    addCube(-0.2, 2.9, -0.425, 0.1, 0.11, 0.04, faceMat, npc);
+    addCube(0.2, 2.9, -0.425, 0.1, 0.11, 0.04, faceMat, npc);
+    addCube(0, 2.62, -0.43, 0.24, 0.055, 0.04, faceMat, npc);
+    for (const side of [-1,1]) {
+      addCube(side*0.76, 2.35, 0, 0.42, 0.5, 0.82, trim, npc);
+      addCube(side*0.79, 1.78, 0, 0.34, 0.95, 0.48, cloth, npc);
+      addCube(side*0.3, 0.43, 0, 0.42, 0.82, 0.54, npcBoots, npc);
+      addCube(side*0.3, 0.12, -0.1, 0.48, 0.2, 0.72, trim, npc);
+    }
+    addCube(0, 1.1, -0.405, 0.24, 0.3, 0.08, trim, npc);
     const marker = new THREE.Group();
     const markerMat = new THREE.MeshBasicMaterial({ color: 0xffd34e });
     addCube(0, 0, 0, 0.22, 0.78, 0.22, markerMat, marker);
     addCube(0, -0.52, 0, 0.22, 0.22, 0.22, markerMat, marker);
-    marker.position.y = 4.6; npc.add(marker);
+    marker.position.y = 4.15; npc.add(marker);
     npc.position.set(island.x, (surfaceAt(island.x, island.z) ?? island.height) - 0.56, island.z);
     scene.add(npc);
+
     const enemy = new THREE.Group();
-    const enemyMat = new THREE.MeshStandardMaterial({ color: q.color, roughness: 0.86 });
+    const enemyMat = new THREE.MeshStandardMaterial({ color: q.color, roughness: 0.78, metalness: q.boss ? 0.28 : 0.08 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x252d38, roughness: 0.9 });
+    const armor = new THREE.MeshStandardMaterial({ color: q.boss ? 0x33243f : 0x4c5660, metalness: 0.62, roughness: 0.38 });
+    const eyes = new THREE.MeshStandardMaterial({ color: q.boss ? 0xffb34e : 0xff5c4d, emissive: q.boss ? 0x9a4210 : 0x8d1008, emissiveIntensity: 1.4 });
     const s = q.boss ? 1.65 : 1;
     addCube(0, 1.8*s, 0, 1.25*s, 1.6*s, 0.82*s, enemyMat, enemy);
     addCube(0, 2.95*s, 0, 1.02*s, 1.02*s, 0.9*s, enemyMat, enemy);
-    addCube(-0.23*s, 3.05*s, -0.47*s, 0.13*s, 0.13*s, 0.06, dark, enemy);
-    addCube(0.23*s, 3.05*s, -0.47*s, 0.13*s, 0.13*s, 0.06, dark, enemy);
+    addCube(-0.23*s, 3.05*s, -0.47*s, 0.14*s, 0.14*s, 0.06, eyes, enemy);
+    addCube(0.23*s, 3.05*s, -0.47*s, 0.14*s, 0.14*s, 0.06, eyes, enemy);
+    addCube(0, 2.62*s, -0.48*s, 0.34*s, 0.12*s, 0.08, dark, enemy);
+    addCube(0, 1.95*s, -0.45*s, 0.62*s, 0.7*s, 0.12, armor, enemy);
+    addCube(0, 1.95*s, -0.53*s, 0.22*s, 0.24*s, 0.08, eyes, enemy);
     for (const side of [-1,1]) {
-      addCube(side*0.8*s, 1.9*s, 0, 0.42*s, 1.4*s, 0.48*s, enemyMat, enemy);
+      addCube(side*0.8*s, 1.9*s, 0, 0.48*s, 1.4*s, 0.58*s, enemyMat, enemy);
       addCube(side*0.34*s, 0.52*s, 0, 0.48*s, 1.0*s, 0.56*s, dark, enemy);
+      addCube(side*0.82*s, 2.75*s, 0, 0.58*s, 0.42*s, 0.72*s, armor, enemy);
+      addCube(side*0.52*s, 3.48*s, 0, 0.22*s, 0.62*s, 0.22*s, armor, enemy);
     }
+    for (const side of [-1,1]) addCube(side*0.38*s, 3.48*s, -0.02, 0.24*s, 0.48*s, 0.24*s, armor, enemy);
     const hpFill = addCube(0, 4*s, -0.08, 1.8*s, 0.1, 0.05, new THREE.MeshBasicMaterial({color:0xf04455}), enemy);
     const ex = island.x + q.offset[0], ez = island.z + q.offset[1];
-    enemy.position.set(ex, surfaceAt(ex, ez) ?? island.height, ez);
-    enemy.visible = false; scene.add(enemy);
-    return {...q, npc, marker, enemy, npcX:island.x, npcZ:island.z, enemyX:ex, enemyZ:ez, hpFill, currentHp:q.hp, defeated:false};
+    const spawnOffsets = q.boss ? [[0,0],[9,-7]] : [[0,0],[-8,-6],[8,-7]];
+    const mobs = spawnOffsets.map(([ox,oz], index) => {
+      const model = index === 0 ? enemy : enemy.clone(true);
+      const mx = ex + ox, mz = ez + oz;
+      model.position.set(mx, surfaceAt(mx,mz) ?? island.height, mz);
+      model.visible = true;
+      scene.add(model);
+      const bar = model === enemy ? hpFill : model.children.find(child => child.isMesh && child.geometry?.parameters?.height === 0.1);
+      return { model, hp:q.hp, maxHp:q.hp, alive:true, respawnAt:0, attackCooldown:0.8 + index*0.35, hpFill:bar, homeX:mx, homeZ:mz };
+    });
+    const requiredKills = q.boss ? 2 : 3;
+    return {...q, requiredKills, kills:0, npc, marker, enemy, mobs, npcX:island.x, npcZ:island.z, enemyX:ex, enemyZ:ez, hpFill, currentHp:q.hp, defeated:false};
   });
 
   // Orbit camera and keyboard movement.
@@ -659,6 +688,9 @@ try {
     refreshProgress();
     return awardedXp;
   }
+  const healthValue = document.querySelector("#health-value");
+  const healthFill = document.querySelector("#health-fill");
+  let playerHealth = 100, playerInvulnerability = 0;
   const questPanel = document.querySelector("#quest-panel");
   const questNpcName = document.querySelector("#quest-npc-name");
   const questTitle = document.querySelector("#quest-title");
@@ -681,14 +713,12 @@ try {
   const activeQuest = () => questCharacters.find(q => q.id === activeQuestId) ?? null;
   if (activeQuest()) {
     const q = activeQuest();
-    q.currentHp = Number.isFinite(savedQuestProgress.hp) ? THREE.MathUtils.clamp(savedQuestProgress.hp, 0, q.hp) : q.hp;
-    q.defeated = Boolean(savedQuestProgress.defeated) || q.currentHp <= 0;
-    q.enemy.visible = !q.defeated;
-    q.hpFill.scale.x = q.currentHp / q.hp;
+    q.kills = THREE.MathUtils.clamp(Number.isFinite(savedQuestProgress.kills) ? savedQuestProgress.kills : 0, 0, q.requiredKills);
+    q.defeated = Boolean(savedQuestProgress.defeated) || q.kills >= q.requiredKills;
   }
   function saveQuests() {
     const q = activeQuest();
-    try { localStorage.setItem(questStorageKey, JSON.stringify({active:activeQuestId,completed:completedQuestIds,hp:q?.currentHp,defeated:q?.defeated})); }
+    try { localStorage.setItem(questStorageKey, JSON.stringify({active:activeQuestId,completed:completedQuestIds,kills:q?.kills,defeated:q?.defeated})); }
     catch { /* Optional persistence. */ }
   }
   function saveKaioTraining() {
@@ -712,7 +742,7 @@ try {
     const q = nearbyQuestNpc || activeQuest(); questPanel.hidden = !q; if (!q) return;
     questNpcName.textContent = nearbyQuestNpc ? q.name : "MISSÃO ATIVA"; questTitle.textContent = q.title;
     if (completedQuestIds.includes(q.id)) questDescription.textContent = "Missão concluída. Obrigado pela ajuda!";
-    else if (activeQuestId === q.id) questDescription.textContent = q.defeated ? "Inimigo derrotado! Volte ao NPC e pressione E para receber a recompensa." : q.objective + " (" + q.currentHp + "/" + q.hp + " HP)";
+    else if (activeQuestId === q.id) questDescription.textContent = q.defeated ? "Objetivo concluído! Volte ao NPC e pressione E para receber a recompensa." : "Derrote " + q.enemyName + ": " + q.kills + " / " + q.requiredKills + ". Os inimigos restantes estão pela ilha.";
     else if (activeQuestId) questDescription.textContent = "Conclua sua missão atual antes de aceitar outra.";
     else questDescription.textContent = q.objective + " Pressione E para aceitar.";
     questPanel.classList.toggle("quest-nearby", Boolean(nearbyQuestNpc));
@@ -749,29 +779,51 @@ try {
     if (completedQuestIds.includes(q.id)) message = "Você já concluiu esta missão.";
     else if (activeQuestId && activeQuestId !== q.id) message = "Conclua a missão atual antes de aceitar outra.";
     else if (activeQuestId !== q.id) {
-      activeQuestId=q.id; q.currentHp=q.hp; q.defeated=false; q.enemy.visible=true; q.hpFill.scale.x=1; q.hpFill.position.x=0;
-      message="Missão aceita: "+q.enemyName+"."; saveQuests();
+      activeQuestId=q.id; q.kills=0; q.defeated=false;
+      message="Missão aceita: derrote "+q.requiredKills+" "+q.enemyName+" na ilha."; saveQuests();
     } else if (q.defeated) {
-      completedQuestIds.push(q.id); activeQuestId=null; q.enemy.visible=false;
+      completedQuestIds.push(q.id); activeQuestId=null;
       const awardedXp = gainPunchXp(q.reward);
       message="Missão concluída! +"+awardedXp+" XP."; saveQuests();
     } else message="Ainda falta derrotar "+q.enemyName+".";
     refreshQuestPanel(); questDescription.textContent=message;
   }
-  function damageQuestEnemy(amount) {
-    const q=activeQuest(); if(!q||q.defeated||!q.enemy.visible) return false;
-    q.currentHp=Math.max(0,q.currentHp-amount); const ratio=q.currentHp/q.hp; const size=q.boss?1.65:1;
-    q.hpFill.scale.x=ratio; q.hpFill.position.x=-(1-ratio)*0.9*size;
-    if(q.currentHp<=0){q.defeated=true;q.enemy.visible=false;} saveQuests(); refreshQuestPanel(); return true;
+  function damageQuestEnemy(mob, amount) {
+    if (!mob?.alive) return false;
+    const q = questCharacters.find(entry => entry.mobs.includes(mob));
+    if (!q) return false;
+    mob.hp = Math.max(0, mob.hp - amount);
+    const ratio = mob.hp / mob.maxHp;
+    if (mob.hpFill) {
+      mob.hpFill.scale.x = ratio;
+      mob.hpFill.position.x = -(1-ratio) * 0.9 * (q.boss ? 1.65 : 1);
+    }
+    if (mob.hp <= 0) {
+      mob.alive = false;
+      mob.model.visible = false;
+      mob.respawnAt = clock.elapsedTime + 5 + Math.random() * 2;
+      if (activeQuestId === q.id && !q.defeated) {
+        q.kills = Math.min(q.requiredKills, q.kills + 1);
+        q.defeated = q.kills >= q.requiredKills;
+        saveQuests();
+        refreshQuestPanel();
+      } else if (completedQuestIds.includes(q.id)) {
+        gainPunchXp(12);
+      }
+    }
+    return true;
   }
   function questEnemyHitByShot(shot) {
-    const q=activeQuest(); if(!q||q.defeated||!q.enemy.visible) return false;
-    if(shot.kind==="kame"){
-      const dx=q.enemyX-avatar.position.x,dz=q.enemyZ-avatar.position.z;
-      const along=dx*shot.direction.x+dz*shot.direction.z,side=Math.abs(dx*shot.direction.z-dz*shot.direction.x);
-      return along>0.9&&along<0.9+shot.beamLength*(shot.lingerTime/2.6)&&side<2.8+shot.radius*(shot.lingerTime/2.6)&&q.enemy.position.y+6>avatar.position.y+2.65&&q.enemy.position.y<avatar.position.y+7;
+    for (const q of questCharacters) for (const mob of q.mobs) {
+      if (!mob.alive) continue;
+      const dx=mob.model.position.x-avatar.position.x,dz=mob.model.position.z-avatar.position.z;
+      if (shot.kind==="kame") {
+        const along=dx*shot.direction.x+dz*shot.direction.z;
+        const side=Math.abs(dx*shot.direction.z-dz*shot.direction.x);
+        if(along>0.9&&along<0.9+shot.beamLength*(shot.lingerTime/2.6)&&side<2.8+shot.radius*(shot.lingerTime/2.6)&&mob.model.position.y+6>avatar.position.y+2.65&&mob.model.position.y<avatar.position.y+7) return mob;
+      } else if (Math.hypot(shot.mesh.position.x-mob.model.position.x,shot.mesh.position.z-mob.model.position.z)<2.8+shot.radius&&shot.mesh.position.y>mob.model.position.y&&shot.mesh.position.y<mob.model.position.y+7) return mob;
     }
-    return Math.hypot(shot.mesh.position.x-q.enemyX,shot.mesh.position.z-q.enemyZ)<2.8+shot.radius&&shot.mesh.position.y>q.enemy.position.y&&shot.mesh.position.y<q.enemy.position.y+7;
+    return null;
   }
   function createShockwave() {
     const strength = 1 + (level - 1) * 0.16;
@@ -1081,11 +1133,12 @@ try {
           : 1;
         const hitDummy = distanceToDummy < 4.8 && facingDot > 0.35;
         if (hitDummy) dummyHitTime = 0.22;
-        const quest=activeQuest();
-        if(quest&&!quest.defeated){
-          const qx=quest.enemyX-avatar.position.x,qz=quest.enemyZ-avatar.position.z,qDistance=Math.hypot(qx,qz);
-          const qFacing=qDistance>0?(facingX*qx+facingZ*qz)/qDistance:1;
-          if(qDistance<5.8&&qFacing>0.35&&Math.abs(quest.enemy.position.y-avatar.position.y)<5) damageQuestEnemy(Math.round(38 * (kaiokenActive ? 1.7 : 1)));
+        for (const group of questCharacters) for (const mob of group.mobs) {
+          if (!mob.alive) continue;
+          const dx=mob.model.position.x-avatar.position.x,dz=mob.model.position.z-avatar.position.z;
+          const d=Math.hypot(dx,dz), dot=d>0?(facingX*dx+facingZ*dz)/d:1;
+          if(d<5.8&&dot>0.35&&Math.abs(mob.model.position.y-avatar.position.y)<5)
+            damageQuestEnemy(mob,Math.round(38*(kaiokenActive?1.7:1)));
         }
         gainPunchXp(hitDummy ? 40 : 20);
         createShockwave();
@@ -1128,12 +1181,12 @@ try {
       const hitDummy = shot.kind === "kame"
         ? alongBeam > 0.9 && alongBeam < 0.9 + beamActiveLength && sideDistance < 2.4 + shot.radius * (shot.lingerTime / 2.6) && dummyGround + 5.5 > avatar.position.y + 2.65 && dummyGround < avatar.position.y + 5.5
         : Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ) < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround;
-      const hitQuestEnemy=!shot.hit&&questEnemyHitByShot(shot);
+      const hitQuestEnemy=!shot.hit?questEnemyHitByShot(shot):null;
       if(!shot.hit&&hitDummy){
         dummyHitTime=0.22;gainPunchXp(shot.kind==="kame"?Math.round(55+shot.charge*25):30);shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }else if(hitQuestEnemy){
-        damageQuestEnemy(Math.round((shot.kind==="kame"?90+shot.charge*55:48) * (kaiokenActive ? 1.7 : 1)));shot.hit=true;
+        damageQuestEnemy(hitQuestEnemy,Math.round((shot.kind==="kame"?90+shot.charge*55:48)*(kaiokenActive?1.7:1)));shot.hit=true;
         if(shot.kind!=="kame")shot.distance=shot.maxDistance;
       }
       if ((shot.kind === "kame" && shot.lingerTime <= 0) || (shot.kind !== "kame" && shot.distance >= shot.maxDistance)) {
@@ -1165,6 +1218,45 @@ try {
       dummy.rotation.x = THREE.MathUtils.damp(dummy.rotation.x, 0, 10, dt);
     }
     if (!isPaused) {
+    // Persistent island enemies: pursue nearby players, attack at close range,
+    // and respawn after a short delay. Mission progress is tracked separately.
+    for (const group of questCharacters) for (const mob of group.mobs) {
+      if (!mob.alive) {
+        if (clock.elapsedTime >= mob.respawnAt) {
+          mob.alive = true; mob.hp = mob.maxHp; mob.model.visible = true;
+          mob.model.position.set(mob.homeX, surfaceAt(mob.homeX,mob.homeZ) ?? islandDefinitions[group.island].height, mob.homeZ);
+          if (mob.hpFill) { mob.hpFill.scale.x = 1; mob.hpFill.position.x = 0; }
+          mob.attackCooldown = 1.1;
+        }
+        continue;
+      }
+      const dx=avatar.position.x-mob.model.position.x,dz=avatar.position.z-mob.model.position.z;
+      const distanceToPlayer=Math.hypot(dx,dz);
+      mob.attackCooldown=Math.max(0,mob.attackCooldown-dt);
+      if(distanceToPlayer<30 && Math.abs(avatar.position.y-mob.model.position.y)<18) {
+        if(distanceToPlayer>2.8) {
+          const step=Math.min(distanceToPlayer-2.8, (group.boss?3.1:2.5)*dt);
+          mob.model.position.x += dx/distanceToPlayer*step;
+          mob.model.position.z += dz/distanceToPlayer*step;
+          mob.model.rotation.y=Math.atan2(-dx,-dz);
+          const floor=surfaceAt(mob.model.position.x,mob.model.position.z);
+          if(floor!==null) mob.model.position.y=THREE.MathUtils.damp(mob.model.position.y,floor,12,dt);
+        } else if(mob.attackCooldown<=0 && playerInvulnerability<=0 && Math.abs(avatar.position.y-mob.model.position.y)<5) {
+          playerHealth=Math.max(0,playerHealth-(group.boss?14:8));
+          playerInvulnerability=0.72; mob.attackCooldown=1.35;
+          cameraShake=Math.max(cameraShake,0.16);
+          if(playerHealth<=0) {
+            avatar.position.copy(spawnPosition);
+            playerHealth=100; energy=100; verticalVelocity=0; isFlying=false; grounded=true;
+            cameraShake=Math.max(cameraShake,0.35);
+          }
+        }
+      }
+    }
+    playerInvulnerability=Math.max(0,playerInvulnerability-dt);
+    healthValue.textContent=playerHealth+" / 100";
+    healthFill.style.width=playerHealth+"%";
+    healthFill.parentElement.setAttribute("aria-label","Vida: "+playerHealth+" de 100");
     nearbyQuestNpc=questCharacters.filter(q=>!completedQuestIds.includes(q.id))
       .find(q=>Math.hypot(avatar.position.x-q.npcX,avatar.position.z-q.npcZ)<8)??null;
     nearbyKaioTutor = Math.hypot(avatar.position.x-kaioNpcX,avatar.position.z-kaioNpcZ)<9 &&
