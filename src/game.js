@@ -627,21 +627,6 @@ try {
     if (!isPaused) refreshProgress();
     refreshAbilities();
     if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
-    const chargingPose = kameCharging ? 1 : 0;
-    const castPose = abilityCastTime > 0 ? abilityCastTime / (abilityCastKind === "kame" ? 0.62 : 0.42) : 0;
-    const pose = Math.max(chargingPose, castPose);
-    for (const arm of abilityArms) {
-      arm.hip.rotation.x = THREE.MathUtils.damp(arm.hip.rotation.x, -1.12 * pose, 15, dt);
-      arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.14 * pose, 15, dt);
-    }
-    abilityGlow.visible = pose > 0.03;
-    if (abilityGlow.visible) {
-      const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
-      const pulse = 1 + Math.sin(clock.elapsedTime * 18) * 0.12;
-      const glowScale = (0.35 + chargeRatio * 0.9 + (1 - pose) * 0.15) * pulse;
-      abilityGlow.scale.setScalar(glowScale);
-      abilityGlowMaterial.opacity = 0.35 + pose * 0.4;
-    }
     for (let i = abilityProjectiles.length - 1; i >= 0; i--) {
       const shot = abilityProjectiles[i];
       const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);
@@ -719,6 +704,22 @@ try {
       punchArm.hip.rotation.x = punchTime > 0
         ? (elapsed < chargeDuration ? preparationPose : strikePose)
         : THREE.MathUtils.damp(punchArm.hip.rotation.x, 0, 12, dt);
+    }
+    if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
+    const chargingPose = kameCharging ? 1 : 0;
+    const castPose = abilityCastTime > 0 ? abilityCastTime / (abilityCastKind === "kame" ? 0.62 : 0.42) : 0;
+    const pose = Math.max(chargingPose, castPose);
+    for (const arm of abilityArms) {
+      arm.hip.rotation.x = THREE.MathUtils.damp(arm.hip.rotation.x, -1.12 * pose, 15, dt);
+      arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.14 * pose, 15, dt);
+    }
+    abilityGlow.visible = pose > 0.03;
+    if (abilityGlow.visible) {
+      const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
+      const pulse = 1 + Math.sin(clock.elapsedTime * 18) * 0.12;
+      const glowScale = (0.35 + chargeRatio * 0.9 + (1 - pose) * 0.15) * pulse;
+      abilityGlow.scale.setScalar(glowScale);
+      abilityGlowMaterial.opacity = 0.35 + pose * 0.4;
     }
     // Keep the character on generated island cells; the surrounding ocean is not walkable.
     const supportingSurface = surfaceAt(avatar.position.x, avatar.position.z);
