@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-32">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-33">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -52,6 +52,11 @@
         <article class="ability-card"><div><strong>ESFERAS DE KI</strong><span>Desbloqueia no nível 2 · Custo: 20 energia</span></div><button id="ki-fire" type="button">DISPARAR · F</button></article>
         <article class="ability-card"><div><strong>KAMEHAMEHA</strong><span>Desbloqueia no nível 5 · 35 energia + até 35 ao carregar</span><small>Segure para carregar e solte para disparar. Quanto maior a carga, maior e mais forte o feixe. Acertos no alvo concedem XP.</small></div><button id="kame-fire" type="button">CARREGAR · G</button></article>
         <p id="ability-status" class="ability-status">Suba de nível para desbloquear técnicas.</p>
+        <article class="kaioken-card">
+          <div><strong>KAIÔ-KEN</strong><span>Desbloqueado ao concluir o treinamento do Senhor Kaio · Tecla R</span></div>
+          <button id="kaioken-toggle" type="button" hidden>ATIVAR · R</button>
+        </article>
+        <p id="kaioken-status" class="ability-status">Kaioken: disponível a partir do nível 15.</p>
         <p id="flight-status" class="ability-status" hidden>VOO DESBLOQUEADO · V para decolar</p>
       </div>
     </section>
@@ -74,11 +79,12 @@
           <p><kbd>ESPAÇO</kbd> Pular / subir voando <span class="control-separator">•</span> <kbd>SHIFT</kbd> Descer</p>
           <p><kbd>V</kbd> Ativar/desativar voo (nível 9) <span class="control-separator">•</span> Mouse: câmera</p>
           <p><kbd>E</kbd> Aceitar / concluir missões com NPCs</p>
+          <p><kbd>R</kbd> Ativar/desativar Kaioken (após o treinamento)</p>
           <p><kbd>ESC</kbd> ou <kbd>P</kbd> Retomar</p>
         </div>
       </div>
     </section>
   </main>
-  <script type="module" src="./src/game.js?v=3d-32"></script>
+  <script type="module" src="./src/game.js?v=3d-33"></script>
 </body>
 </html>
