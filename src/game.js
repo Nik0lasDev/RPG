@@ -532,6 +532,7 @@ try {
   const resetButton = document.querySelector("#reset-player");
   const sprintButton = document.querySelector("#sprint-button");
   let sprintRequested = false;
+  let sprintToggleRequested = false;
   let isSprinting = false;
   let isPaused = false;
   let yaw = 0.42, pitch = 0.3, distance = 14;
@@ -561,6 +562,7 @@ try {
     isPaused = paused;
     keys.clear();
     sprintRequested = false;
+    sprintToggleRequested = false;
     isSprinting = false;
     sprintButton.setAttribute("aria-pressed", "false");
     sprintButton.textContent = "CORRER";
@@ -578,6 +580,7 @@ try {
   resumeButton.addEventListener("click", () => setPaused(false));
   const stopSprint = () => {
     sprintRequested = false;
+    sprintToggleRequested = false;
     sprintButton.setAttribute("aria-pressed", "false");
     sprintButton.textContent = "CORRER";
   };
@@ -608,8 +611,15 @@ try {
       if (!e.repeat) setPaused(!isPaused);
       return;
     }
+    if (e.code === "Tab") {
+      e.preventDefault();
+      if (!isPaused && !e.repeat) {
+        sprintToggleRequested = !sprintToggleRequested;
+        sprintRequested = sprintToggleRequested || keys.has("ControlLeft") || keys.has("ControlRight");
+      }
+      return;
+    }
     if (isPaused) {
-      if (e.code === "Tab") return;
       e.preventDefault();
       return;
     }
@@ -630,7 +640,7 @@ try {
     keys.delete(e.code);
     if (e.code === "KeyG") releaseKameCharge();
     if (e.code === "ControlLeft" || e.code === "ControlRight") {
-      if (!keys.has("ControlLeft") && !keys.has("ControlRight")) stopSprint();
+      if (!keys.has("ControlLeft") && !keys.has("ControlRight")) sprintRequested = sprintToggleRequested;
     }
   };
   addEventListener("keydown", keyDown);
