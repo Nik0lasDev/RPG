@@ -12,4 +12,4 @@
 
 A conexão usa PeerJS para sinalização pública e WebRTC para a comunicação direta entre navegadores. O serviço de sinalização ajuda os jogadores a se encontrarem, mas não hospeda o mundo do jogo. Algumas redes com NAT/firewall restritivo podem impedir a conexão direta; nessas redes pode ser necessário um serviço TURN.
 
-**Estado atual:** esta primeira etapa implementa criação/entrada em salas e sincronização de movimento dos personagens. Combate PvP, equipes 2v2 e sincronização de habilidades ainda precisam ser integrados.
+**Combate multiplayer em andamento:** esferas de Ki e Kamehamehas são replicados para os participantes; Kamehamehas opostos podem gerar um efeito visual de choque. A transformação Super Saiyajin desbloqueia no nível 10, com aura dourada, cabelo dourado, aumento de poder e consumo contínuo de energia. O dano PvP e o Kamehameha cooperativo 2v2 ainda precisam ser implementados.
