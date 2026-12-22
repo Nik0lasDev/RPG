@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-39">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-40">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -59,6 +59,12 @@
     <button id="sprint-button" class="sprint-button" type="button" aria-label="Segure para correr" aria-pressed="false">CORRER</button>
     <button id="pause-toggle" class="pause-toggle" type="button" aria-label="Pausar jogo" aria-keyshortcuts="Escape P"><span aria-hidden="true">Ⅱ</span><span>PAUSAR</span></button>
     <button id="abilities-toggle" class="abilities-toggle" type="button" aria-expanded="false" aria-controls="abilities-menu">✦ HABILIDADES</button>
+    <nav class="ability-hotbar" aria-label="Atalhos de habilidades e transformações">
+      <button id="ki-fire" class="ability-slot slot-ki" type="button" aria-label="Esfera de Ki, atalho 1"><kbd>1</kbd><span class="slot-name">ESFERA DE KI</span><small class="slot-detail">20 ENERGIA</small></button>
+      <button id="kame-fire" class="ability-slot slot-kame" type="button" aria-label="Carregar Kamehameha, segure 2"><kbd>2</kbd><span class="slot-name">KAMEHAMEHA</span><small class="slot-detail">SEGURE PARA CARREGAR</small></button>
+      <button id="kaioken-toggle" class="ability-slot slot-kaioken" type="button" aria-label="Ativar ou desativar Kaioken, atalho 3" aria-pressed="false"><kbd>3</kbd><span class="slot-name">SENHOR KAIO</span><small class="slot-detail">TREINAMENTO</small></button>
+      <button id="super-saiyan-toggle" class="ability-slot slot-saiyan" type="button" aria-label="Ativar ou desativar Super Saiyajin, atalho 4" aria-pressed="false"><kbd>4</kbd><span class="slot-name">NÍVEL 10</span><small class="slot-detail">BLOQUEADA</small></button>
+    </nav>
     <button id="equipment-toggle" class="equipment-toggle" type="button" aria-expanded="false" aria-controls="equipment-menu">🎒 EQUIPAMENTOS</button>
     <section id="equipment-menu" class="equipment-menu" aria-hidden="true" inert>
       <div class="equipment-panel" role="dialog" aria-modal="false" aria-labelledby="equipment-title">
@@ -71,15 +77,15 @@
       <div class="abilities-panel" role="dialog" aria-modal="false" aria-labelledby="abilities-title">
         <div class="abilities-heading"><div><span class="abilities-eyebrow">TÉCNICAS DE COMBATE</span><h2 id="abilities-title">HABILIDADES</h2></div><button id="abilities-close" class="abilities-close" type="button" aria-label="Fechar habilidades">×</button></div>
         <label class="ability-color-label" for="ability-color">COR DAS HABILIDADES <input id="ability-color" type="color" value="#42bfff"></label>
-        <article class="ability-card"><div><strong>ESFERAS DE KI</strong><span>Desbloqueia no nível 2 · Custo: 20 energia</span></div><button id="ki-fire" type="button">DISPARAR · F</button></article>
-        <article class="ability-card"><div><strong>KAMEHAMEHA</strong><span>Desbloqueia no nível 5 · 35 energia + até 35 ao carregar</span><small>Segure para carregar e solte para disparar. Quanto maior a carga, maior e mais forte o feixe. Acertos no alvo concedem XP.</small></div><button id="kame-fire" type="button">CARREGAR · G</button></article>
+        <article class="ability-card"><div><strong>ESFERAS DE KI</strong><span>Desbloqueia no nível 2 · Custo: 20 energia · Atalho 1</span></div></article>
+        <article class="ability-card"><div><strong>KAMEHAMEHA</strong><span>Desbloqueia no nível 5 · 35 energia + até 35 ao carregar · Atalho 2</span><small>Segure 2 para carregar e solte para disparar. Quanto maior a carga, maior e mais forte o feixe.</small></div></article>
         <p id="ability-status" class="ability-status">Suba de nível para desbloquear técnicas.</p>
         <article class="kaioken-card">
-          <div><strong>KAIÔ-KEN</strong><span>Desbloqueado ao concluir o treinamento do Senhor Kaio · Tecla R</span></div>
-          <button id="kaioken-toggle" type="button" hidden>ATIVAR · R</button>
+          <div><strong>KAIÔ-KEN</strong><span>Desbloqueado ao iniciar o treinamento do Senhor Kaio · Atalho 3</span></div>
+          
         </article>
         <p id="kaioken-status" class="ability-status">Kaioken: disponível a partir do nível 15.</p>
-        <article class="kaioken-card super-saiyan-card"><div><strong>SUPER SAIYAJIN</strong><span>Desbloqueia no nível 10 · Consome 8 energia por segundo · Tecla T</span></div><button id="super-saiyan-toggle" type="button" hidden>TRANSFORMAR · T</button></article>
+        <article class="kaioken-card super-saiyan-card"><div><strong>SUPER SAIYAJIN</strong><span>Desbloqueia no nível 10 · Consome 8 energia por segundo · Atalho 4</span></div></article>
         <p id="flight-status" class="ability-status" hidden>VOO DESBLOQUEADO · V para decolar</p>
       </div>
     </section>
@@ -103,14 +109,14 @@
           <p><kbd>V</kbd> Ativar/desativar voo (nível 9) <span class="control-separator">•</span> Mouse: câmera</p>
           <p><kbd>E</kbd> Aceitar / concluir missões com NPCs</p>
           <p><kbd>CTRL</kbd> Segurar para correr (consome energia)</p>
-          <p><kbd>R</kbd> Ativar/desativar Kaioken (após o treinamento)</p>
-          <p><kbd>T</kbd> Transformação Super Saiyajin (nível 10)</p>
+          <p><kbd>1</kbd> Esfera de Ki · <kbd>2</kbd> Segurar para carregar Kamehameha</p>
+          <p><kbd>3</kbd> Kaioken · <kbd>4</kbd> Super Saiyajin</p>
           <p><kbd>ESC</kbd> ou <kbd>P</kbd> Retomar</p>
         </div>
       </div>
     </section>
   </main>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script type="module" src="./src/game.js?v=3d-47"></script>
+  <script type="module" src="./src/game.js?v=3d-48"></script>
 </body>
 </html>
