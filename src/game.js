@@ -173,7 +173,8 @@ try {
   const dummyHead = new THREE.MeshStandardMaterial({ color: 0xb9824d, roughness: 1 });
   addCube(0, 1.45, 0, 0.62, 1.35, 0.42, dummyCloth, dummy);
   addCube(0, 2.42, 0, 0.72, 0.62, 0.62, dummyHead, dummy);
-  addCube(0, 0.68, 0, 0.48, 0.16, 0.48, dummyDark, dummy);
+  addCube(0, 0.08, 0, 0.72, 0.16, 0.72, dummyDark, dummy);
+  addCube(0, 0.82, 0, 0.22, 1.5, 0.22, dummyWood, dummy);
   const dummyArms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
@@ -186,6 +187,7 @@ try {
   addCube(-0.22, 2.4, -0.32, 0.08, 0.08, 0.04, dummyDark, dummy);
   addCube(0.22, 2.4, -0.32, 0.08, 0.08, 0.04, dummyDark, dummy);
   dummy.position.set(dummyX, dummyGround, dummyZ);
+  dummy.scale.setScalar(1.5);
   dummy.rotation.y = Math.PI;
   scene.add(dummy);
 
@@ -426,12 +428,7 @@ try {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
-    if (punchTime > 0) {
-      punchTime = Math.max(0, punchTime - dt);
-      const progress = 1 - punchTime / punchDuration;
-      const swing = Math.sin(progress * Math.PI);
-      if (punchArm) punchArm.hip.rotation.x = -1.75 * swing;
-    }
+    if (punchTime > 0) punchTime = Math.max(0, punchTime - dt);
     if (dummyHitTime > 0) {
       dummyHitTime = Math.max(0, dummyHitTime - dt);
       dummy.rotation.x = -Math.sin((dummyHitTime / 0.22) * Math.PI) * 0.12;
@@ -468,6 +465,13 @@ try {
       }
     } else {
       for(const limb of limbs) limb.hip.rotation.x = THREE.MathUtils.damp(limb.hip.rotation.x, 0, 9, dt);
+    }
+    // The avatar's front is local -Z. A positive X rotation swings the
+    // downward arm forward, rather than behind the character.
+    if (punchArm) {
+      const progress = punchTime > 0 ? 1 - punchTime / punchDuration : 1;
+      const swing = punchTime > 0 ? Math.sin(progress * Math.PI) : 0;
+      punchArm.hip.rotation.x = 1.85 * swing;
     }
     // Keep the character on generated island cells; the surrounding ocean is not walkable.
     const supportingSurface = surfaceAt(avatar.position.x, avatar.position.z);
