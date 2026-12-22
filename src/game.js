@@ -56,7 +56,6 @@ try {
     { x: 19, z: -15, height: 9.5, radius: 7.2 },
     { x: -3, z: -23, height: 8, radius: 6.5 }
   ];
-  const terrainCells = [];
   for (let ix = -16; ix <= 16; ix++) {
     for (let iz = -16; iz <= 16; iz++) {
       const x = ix * 2;
@@ -84,10 +83,9 @@ try {
         ? (topY > 6.2 ? "snow" : "stone")
         : (shoreline ? "sand" : "grass");
 
-      terrainCells.push({ x, z, extraLayers, topY, topMaterial, shoreline, mountain });
       surfaceHeights.set(cellKey(ix, iz), topY);
 
-      terrainInstances.dirt.push({ x, y: 0.13, z });
+      if (extraLayers > 0) terrainInstances.dirt.push({ x, y: 0.13, z });
       for (let layer = 0; layer < extraLayers; layer++) {
         const y = 0.63 + layer * 0.5;
         let material = mountain ? "stone" : "dirt";
