@@ -382,13 +382,13 @@ try {
       return;
     }
     if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
-    if (e.code === "Space" && !e.repeat && grounded) {
+    if (e.code === "KeyF" && !e.repeat) fireKi();\n    if (e.code === "KeyG" && !e.repeat) startKameCharge();\n    if (e.code === "Space" && !e.repeat && grounded) {
       grounded = false;
       verticalVelocity = jumpSpeed;
     }
     keys.add(e.code);
   };
-  const keyUp = e => keys.delete(e.code);
+  const keyUp = e => { keys.delete(e.code); if (e.code === "KeyG") releaseKameCharge(); };
   addEventListener("keydown", keyDown);
   addEventListener("keyup", keyUp);
   const punchArm = limbs.find(limb => !limb.leg && limb.side === 1);
@@ -467,11 +467,108 @@ try {
     distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,6,380);
   }, {passive:true});
 
-  const clock = new THREE.Clock();
+  // Ability progression and player-selected energy color.
+  const abilitiesToggle = document.querySelector("#abilities-toggle");
+  const abilitiesMenu = document.querySelector("#abilities-menu");
+  const abilitiesClose = document.querySelector("#abilities-close");
+  const abilityColorInput = document.querySelector("#ability-color");
+  const kiFireButton = document.querySelector("#ki-fire");
+  const kameFireButton = document.querySelector("#kame-fire");
+  const abilityStatus = document.querySelector("#ability-status");
+  const abilityProjectiles = [];
+  const abilityColor = new THREE.Color(abilityColorInput.value);
+  let kameCharging = false;
+  let kameCharge = 0;
+  let kamePointerHeld = false;
+  const abilityUnlocks = { ki: 2, kame: 5 };
+  function setAbilitiesOpen(open) {
+    abilitiesMenu.inert = !open;
+    abilitiesMenu.setAttribute("aria-hidden", String(!open));
+    abilitiesToggle.setAttribute("aria-expanded", String(open));
+  }
+  abilitiesToggle.addEventListener("click", () => setAbilitiesOpen(abilitiesMenu.inert));
+  abilitiesClose.addEventListener("click", () => setAbilitiesOpen(false));
+  abilityColorInput.addEventListener("input", () => abilityColor.set(abilityColorInput.value));
+  function refreshAbilities() {
+    const kiUnlocked = level >= abilityUnlocks.ki;
+    const kameUnlocked = level >= abilityUnlocks.kame;
+    kiFireButton.disabled = !kiUnlocked || energy < 20;
+    kameFireButton.disabled = !kameUnlocked || (!kameCharging && energy < 35);
+    kiFireButton.textContent = kiUnlocked ? "DISPARAR · F" : "NÍVEL 2";
+    kameFireButton.textContent = kameUnlocked
+      ? (kameCharging ? `CARREGANDO ${Math.round(kameCharge / 1.4 * 100)}%` : "CARREGAR · G")
+      : "NÍVEL 5";
+    if (!kiUnlocked) abilityStatus.textContent = "Esferas de Ki: desbloqueia no nível 2.";
+    else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
+    else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
+  }
+  function spawnAbility(kind, charge = 0) {
+    const isBeam = kind === "kame";
+    const power = isBeam ? 1 + charge / 1.4 * 2.2 : 1;
+    const material = new THREE.MeshBasicMaterial({
+      color: abilityColor.clone(), transparent: true, opacity: isBeam ? 0.78 : 0.96,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const geometry = isBeam
+      ? new THREE.CylinderGeometry(0.42 * power, 0.7 * power, 2.6 + charge * 5.5, 12, 1, true)
+      : new THREE.SphereGeometry(0.48, 12, 10);
+    const projectile = new THREE.Mesh(geometry, material);
+    if (isBeam) projectile.rotation.x = Math.PI / 2;
+    const forward = new THREE.Vector3(-Math.sin(avatar.rotation.y), 0, -Math.cos(avatar.rotation.y));
+    projectile.position.copy(avatar.position).add(new THREE.Vector3(0, 2.45, 0)).addScaledVector(forward, 1.35);
+    scene.add(projectile);
+    abilityProjectiles.push({
+      mesh: projectile, material, geometry, direction: forward,
+      speed: isBeam ? 48 + charge * 18 : 34,
+      distance: 0, maxDistance: isBeam ? 70 + charge * 24 : 62,
+      radius: isBeam ? 1.2 * power : 0.75, kind
+    });
+    cameraShake = Math.max(cameraShake, isBeam ? 0.22 + charge * 0.12 : 0.1);
+  }
+  function fireKi() {
+    if (isPaused || level < abilityUnlocks.ki || energy < 20) return;
+    energy -= 20;
+    spawnAbility("ki");
+    refreshProgress();
+    refreshAbilities();
+  }
+  function startKameCharge() {
+    if (isPaused || level < abilityUnlocks.kame || kameCharging || energy < 35) return;
+    energy -= 35;
+    kameCharging = true;
+    kameCharge = 0;
+    refreshProgress();
+    refreshAbilities();
+  }
+  function releaseKameCharge() {
+    if (!kameCharging) return;
+    kameCharging = false;
+    const charge = kameCharge;
+    energy = Math.max(0, energy - charge * 25);
+    kameCharge = 0;
+    spawnAbility("kame", charge);
+    refreshProgress();
+    refreshAbilities();
+  }
+  kiFireButton.addEventListener("click", fireKi);
+  kameFireButton.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    kamePointerHeld = true;
+    startKameCharge();
+  });
+  for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    kameFireButton.addEventListener(eventName, () => {
+      if (!kamePointerHeld) return;
+      kamePointerHeld = false;
+      releaseKameCharge();
+    });
+  }
+  kameFireButton.addEventListener("contextmenu", event => event.preventDefault());
+\n  const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
-    if (!isPaused) energy = Math.min(100, energy + 13 * dt);
+    if (!isPaused) energy = Math.min(100, energy + 13 * dt);\n    if (kameCharging && !isPaused) {\n      const chargeStep = Math.min(dt, 1.4 - kameCharge);\n      const affordableStep = Math.min(chargeStep, energy / 25);\n      kameCharge += affordableStep;\n      energy = Math.max(0, energy - affordableStep * 25);\n      if (kameCharge >= 1.4 || energy <= 0) releaseKameCharge();\n      refreshAbilities();\n    }
     if (punchTime > 0) {
       const previousTime = punchTime;
       punchTime = Math.max(0, punchTime - dt);
@@ -492,8 +589,8 @@ try {
         cameraShake = Math.max(cameraShake, 0.12 + level * 0.055);
       }
     }
-    if (!isPaused) refreshProgress();
-    for (let i = shockwaves.length - 1; i >= 0; i--) {
+    if (!isPaused) refreshProgress();\n    refreshAbilities();
+    for (let i = abilityProjectiles.length - 1; i >= 0; i--) {\n      const shot = abilityProjectiles[i];\n      const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);\n      shot.mesh.position.addScaledVector(shot.direction, step);\n      shot.distance += step;\n      const hitDistance = Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ);\n      if (hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {\n        dummyHitTime = 0.22;\n        shot.distance = shot.maxDistance;\n      }\n      if (shot.distance >= shot.maxDistance) {\n        scene.remove(shot.mesh); shot.geometry.dispose(); shot.material.dispose();\n        abilityProjectiles.splice(i, 1);\n      }\n    }\n    for (let i = shockwaves.length - 1; i >= 0; i--) {
       const effect = shockwaves[i];
       effect.age += dt;
       const progress = Math.min(1, effect.age / effect.duration);
