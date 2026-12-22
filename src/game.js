@@ -572,6 +572,7 @@ try {
     activeQuestId = questDefinitions.some(q => q.id === saved.active) && !completedQuestIds.includes(saved.active) ? saved.active : null;
   } catch { completedQuestIds = []; activeQuestId = null; }
   const activeQuest = () => questCharacters.find(q => q.id === activeQuestId) ?? null;
+  if (activeQuest()) activeQuest().enemy.visible = true;
   function saveQuests() { try { localStorage.setItem(questStorageKey, JSON.stringify({active:activeQuestId,completed:completedQuestIds})); } catch { /* Optional persistence. */ } }
   function refreshQuestPanel() {
     const q = nearbyQuestNpc || activeQuest(); questPanel.hidden = !q; if (!q) return;
