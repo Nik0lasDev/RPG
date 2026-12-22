@@ -792,7 +792,7 @@ try {
   function toggleKaioken() {
     if (isPaused || (!kaioTraining.accepted && !kaioTraining.completed)) return;
     if (!kaiokenActive) {
-      if (energy < 25) return;
+      if (playerHealth <= 10) return;
       kaiokenActive = true;
     } else {
       kaiokenActive = false;
@@ -994,7 +994,7 @@ try {
     }
     if (kaiokenStatus) {
       kaiokenStatus.textContent = kaioTraining.completed
-        ? (kaiokenActive ? "KAIÔ-KEN ATIVO · dano aumentado · consome energia" : "KAIÔ-KEN DESBLOQUEADO · tecla R · consome energia")
+        ? (kaiokenActive ? "KAIÔ-KEN ATIVO · dano aumentado · consome vida" : "KAIÔ-KEN DESBLOQUEADO · tecla R · consome vida")
         : (level >= 15 ? "Treinamento do Kaioken: encontre o Senhor Kaio na pequena esfera a 100 unidades de altura." : "Kaioken: disponível a partir do nível 15.");
     }
     if (flightStatus) {
@@ -1122,8 +1122,8 @@ try {
       }
       sprintButton.disabled = energy <= 0;
       if (kaiokenActive) {
-        energy = Math.max(0, energy - 16 * dt);
-        if (energy <= 0) {
+        playerHealth = Math.max(1, playerHealth - 2.5 * dt);
+        if (playerHealth <= 1) {
           kaiokenActive = false;
           if (!kaioTraining.completed) kaioTrainingTime = 0;
           refreshAbilities(); refreshQuestPanel();
