@@ -94,16 +94,32 @@ try {
   box(avatar, 0.36, 0.16, 0.36, skin, 3.22);
   box(avatar, 0.82, 0.82, 0.78, skin, 3.68);
 
-  // Chunky block hairstyle made from several distinct rectangular locks.
+  // Volumetric block hairstyle: a raised crown, staggered top locks and a
+  // visible fringe/sideburns. Every lock is real geometry, not a head recolor.
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x30251f, roughness: 0.92 });
-  box(avatar, 0.9, 0.18, 0.86, hairMat, 4.08); // top cap
-  box(avatar, 0.3, 0.16, 0.3, hairMat, 4.22);
-  box(avatar, 0.24, 0.12, 0.26, hairMat, 4.22).position.x = -0.27;
-  box(avatar, 0.24, 0.12, 0.26, hairMat, 4.22).position.x = 0.27;
-  box(avatar, 0.34, 0.24, 0.16, hairMat, 3.91).position.set(-0.23, 3.91, -0.43);
-  box(avatar, 0.34, 0.18, 0.16, hairMat, 3.94).position.set(0.19, 3.94, -0.43);
-  box(avatar, 0.18, 0.3, 0.84, hairMat, 3.82).position.set(-0.4, 3.82, 0);
-  box(avatar, 0.18, 0.24, 0.84, hairMat, 3.79).position.set(0.4, 3.79, 0);
+  const hairGroup = new THREE.Group();
+  avatar.add(hairGroup);
+  const hairBox = (w, h, d, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hairMat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    hairGroup.add(mesh);
+    return mesh;
+  };
+  // Raised crown, clearly above the head silhouette.
+  hairBox(0.88, 0.2, 0.84, 0, 4.17, 0);
+  // Staggered rectangular tufts across the crown.
+  hairBox(0.28, 0.16, 0.3, -0.29, 4.29, -0.12);
+  hairBox(0.28, 0.16, 0.3, 0.02, 4.29, 0.08);
+  hairBox(0.28, 0.16, 0.3, 0.3, 4.29, -0.1);
+  hairBox(0.24, 0.12, 0.28, -0.16, 4.39, 0.12);
+  hairBox(0.24, 0.12, 0.28, 0.16, 4.39, 0.12);
+  // Uneven fringe on the face and short rectangular side locks.
+  hairBox(0.3, 0.25, 0.18, -0.24, 3.98, -0.45);
+  hairBox(0.28, 0.19, 0.18, 0.12, 4.01, -0.45);
+  hairBox(0.18, 0.42, 0.72, -0.43, 3.83, 0);
+  hairBox(0.18, 0.34, 0.72, 0.43, 3.87, 0);
   for (const x of [-0.19, 0.19]) {
     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.025), faceMat);
     eye.position.set(x,3.76,-0.405); avatar.add(eye);
@@ -121,19 +137,19 @@ try {
   }
   function makeArm(x) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(x,3.22,0);
+    shoulder.position.set(x,3.3,0);
     avatar.add(shoulder);
-    // Divide a superfície do mesmo prisma em dois materiais, sem criar peças extras.
-    const armGeometry = new THREE.BoxGeometry(0.54, 1.5, 0.56, 1, 2, 1).toNonIndexed();
+    // One continuous rectangular arm with a clean horizontal material split.
+    const armGeometry = new THREE.BoxGeometry(0.54, 1.3, 0.56, 1, 2, 1).toNonIndexed();
     armGeometry.clearGroups();
-    const armPositions = armGeometry.attributes.position;
+    const positions = armGeometry.attributes.position;
     let activeMaterial = -1;
     let groupStart = 0;
-    for (let vertex = 0; vertex < armPositions.count; vertex += 3) {
+    for (let vertex = 0; vertex < positions.count; vertex += 3) {
       const centerY = (
-        armPositions.getY(vertex) +
-        armPositions.getY(vertex + 1) +
-        armPositions.getY(vertex + 2)
+        positions.getY(vertex) +
+        positions.getY(vertex + 1) +
+        positions.getY(vertex + 2)
       ) / 3;
       const materialIndex = centerY < 0 ? 1 : 0;
       if (materialIndex !== activeMaterial) {
@@ -144,15 +160,9 @@ try {
         groupStart = vertex;
       }
     }
-    armGeometry.addGroup(groupStart, armPositions.count - groupStart, activeMaterial);
-    const arm = new THREE.Mesh(
-      armGeometry,
-      [
-        shirt,
-        skin
-      ]
-    );
-    arm.position.y = -0.75;
+    armGeometry.addGroup(groupStart, positions.count - groupStart, activeMaterial);
+    const arm = new THREE.Mesh(armGeometry, [shirt, skin]);
+    arm.position.y = -0.65;
     arm.castShadow = true;
     arm.receiveShadow = true;
     shoulder.add(arm);
