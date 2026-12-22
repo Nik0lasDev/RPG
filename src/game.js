@@ -441,6 +441,10 @@ try {
   let isFlying = false;
   const flightUnlockLevel = 9;
   const flightSpeed = 22;
+  const baseFlightCeiling = 60;
+  const advancedFlightCeiling = 150;
+  const highAltitudeQuestId = "island-4";
+  const getFlightCeiling = () => completedQuestIds.includes(highAltitudeQuestId) ? advancedFlightCeiling : baseFlightCeiling;
   function toggleFlight() {
     if (isPaused || level < flightUnlockLevel) return;
     isFlying = !isFlying;
@@ -754,7 +758,9 @@ try {
     else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
     if (flightStatus) {
       flightStatus.hidden = level < flightUnlockLevel;
-      flightStatus.textContent = isFlying ? "VOO ATIVADO · V para pousar" : "VOO DESBLOQUEADO · V para decolar";
+      flightStatus.textContent = isFlying
+        ? `VOO ATIVADO · LIMITE ${getFlightCeiling()} · V para pousar`
+        : `VOO DESBLOQUEADO · ALTURA MÁX. ${getFlightCeiling()} · V para decolar`;
       flightStatus.classList.toggle("is-flying", isFlying);
     }
   }
@@ -1043,7 +1049,7 @@ try {
 
     if (isFlying) {
       const verticalInput = (keys.has("Space") ? 1 : 0) - (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1 : 0);
-      avatar.position.y = THREE.MathUtils.clamp(avatar.position.y + verticalInput * flightSpeed * dt, groundY + 0.2, 150);
+      avatar.position.y = THREE.MathUtils.clamp(avatar.position.y + verticalInput * flightSpeed * dt, groundY + 0.2, groundY + getFlightCeiling());
       verticalVelocity = 0;
       grounded = false;
     } else if (!grounded) {
