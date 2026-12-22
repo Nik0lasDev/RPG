@@ -155,3 +155,10 @@ button:focus-visible{outline:3px solid #fff49b!important;outline-offset:3px}
 .ability-slot:focus-visible{outline:3px solid #fff49b;outline-offset:3px}
 @media(max-width:760px){.ability-hotbar{bottom:12px;gap:5px;padding:6px;border-radius:12px}.ability-slot{width:clamp(68px,20vw,94px);min-height:66px;padding:7px 3px 5px}.ability-slot .slot-name{font-size:9px}.ability-slot .slot-detail{font-size:7px}}
 @media(max-width:600px){.ability-hotbar{bottom:12px;max-width:calc(100vw - 16px);width:max-content;gap:4px;padding:5px}.ability-slot{width:calc((100vw - 48px)/4);max-width:82px;min-height:62px}.ability-slot .slot-name{font-size:8px}.ability-slot .slot-detail{font-size:6px}}
+
+/* Seleção das variações de técnicas e transformações. */
+.ability-variants{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.ability-variants label{display:grid;gap:6px;padding:10px;border:2px solid #ffffff55;border-radius:10px;background:#ffffff12;color:#eaf7ff;font-size:9px;font-weight:950;letter-spacing:.08em}
+.ability-variants select{width:100%;min-width:0;padding:9px 8px;border:1px solid #ffffff80;border-radius:7px;background:#153d64;color:#fff;font:800 11px/1.2 inherit}
+.ability-variants select:focus-visible{outline:3px solid #fff49b;outline-offset:2px}
+@media(max-width:600px){.ability-variants{grid-template-columns:1fr}}
