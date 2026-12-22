@@ -1219,52 +1219,67 @@ try {
   abilityGlow.position.set(0, 2.75, -1.2);
   abilityGlow.visible = false;
   avatar.add(abilityGlow);
-  function createTransformationAura(primaryColor, glowColor, flameColor, count = 14) {
+  function createFlameTexture(mainColor, hotColor) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 96;
+    canvas.height = 192;
+    const ctx = canvas.getContext("2d");
+    const gradient = ctx.createLinearGradient(0, 192, 0, 0);
+    gradient.addColorStop(0, mainColor);
+    gradient.addColorStop(0.38, mainColor);
+    gradient.addColorStop(0.72, hotColor);
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(48, 192);
+    ctx.bezierCurveTo(10, 148, 35, 124, 24, 91);
+    ctx.bezierCurveTo(18, 62, 45, 48, 43, 4);
+    ctx.bezierCurveTo(83, 51, 57, 75, 78, 103);
+    ctx.bezierCurveTo(102, 139, 79, 169, 48, 192);
+    ctx.closePath();
+    ctx.fill();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+  function createTransformationAura(mainColor, hotColor, count = 22) {
     const group = new THREE.Group();
-    group.position.y = 1.55;
+    group.position.y = 0.35;
     group.visible = false;
-    const outerMaterial = new THREE.MeshBasicMaterial({
-      color: primaryColor, transparent: true, opacity: 0.16,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    const hazeMaterial = new THREE.MeshBasicMaterial({
+      color: mainColor, transparent: true, opacity: 0.075,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+      side: THREE.DoubleSide
     });
-    const coreMaterial = new THREE.MeshBasicMaterial({
-      color: glowColor, transparent: true, opacity: 0.2,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const outer = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 14), outerMaterial);
-    outer.scale.set(1.05, 1.75, 0.78);
-    group.add(outer);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 12), coreMaterial);
-    core.scale.set(1, 1.6, 0.76);
-    group.add(core);
+    const haze = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 16), hazeMaterial);
+    haze.scale.set(1.05, 1.75, 0.78);
+    group.add(haze);
+    const flameTexture = createFlameTexture(mainColor, hotColor);
     const flames = [];
-    const flameMaterial = new THREE.MeshBasicMaterial({
-      color: flameColor, transparent: true, opacity: 0.62,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-    });
-    const innerMaterial = new THREE.MeshBasicMaterial({
-      color: glowColor, transparent: true, opacity: 0.48,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-    });
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2;
-      const height = 0.8 + (i % 4) * 0.19;
-      const radius = 0.58 + (i % 3) * 0.07;
-      const flame = new THREE.Mesh(
-        new THREE.ConeGeometry(0.2 + (i % 3) * 0.035, height, 5, 1, true),
-        i % 3 === 0 ? innerMaterial : flameMaterial
-      );
-      flame.position.set(Math.cos(angle) * radius, 0.35 + height * 0.35, Math.sin(angle) * radius * 0.72);
-      flame.rotation.z = -Math.cos(angle) * 0.22;
-      flame.rotation.x = Math.sin(angle) * 0.18;
+      const radius = 0.67 + (i % 4) * 0.055;
+      const spriteMaterial = new THREE.SpriteMaterial({
+        map: flameTexture, color: 0xffffff,
+        transparent: true, opacity: 0.48 + (i % 3) * 0.08,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+        depthTest: true
+      });
+      const flame = new THREE.Sprite(spriteMaterial);
+      const height = 1.15 + (i % 5) * 0.22;
+      flame.scale.set(0.48 + (i % 3) * 0.1, height, 1);
+      flame.position.set(Math.cos(angle) * radius, 0.65 + (i % 4) * 0.42, Math.sin(angle) * radius * 0.72);
       group.add(flame);
-      flames.push({ mesh: flame, angle, phase: i * 1.7, height });
+      flames.push({
+        mesh: flame, angle, phase: i * 1.37,
+        baseY: flame.position.y, radius, height
+      });
     }
     avatar.add(group);
-    return { group, outer, core, outerMaterial, coreMaterial, flames };
+    return { group, haze, hazeMaterial, flames };
   }
-  const kaiokenAura = createTransformationAura(0xff241b, 0xffff9a, 0xff3b1f, 16);
-  const superSaiyanAura = createTransformationAura(0xffc629, 0xffffd0, 0xffe34c, 18);
+  const kaiokenAura = createTransformationAura("#ff241b", "#fff2a0", 24);
+  const superSaiyanAura = createTransformationAura("#ffb91f", "#fffbd0", 26);
   let superSaiyanActive = false;
   let abilityCastTime = 0;
   let abilityCastKind = null;
@@ -1792,25 +1807,33 @@ try {
     kaiokenAura.group.visible = kaiokenActive;
     superSaiyanAura.group.visible = superSaiyanActive;
     hairMat.color.set(superSaiyanActive ? 0xffd34e : 0x30251f);
-    const animateAura = (aura, active, time, speed, intensity) => {
+    const animateAura = (aura, active, time, speed, opacity) => {
       if (!active) return;
-      const pulse = 1 + Math.sin(time * speed) * 0.07;
-      aura.group.scale.set(1.08 * pulse, 1.02 + Math.sin(time * speed * 0.7) * 0.045, 1.08 * pulse);
-      aura.outerMaterial.opacity = 0.12 + (0.05 + Math.sin(time * speed * 0.8) * 0.025) * intensity;
-      aura.coreMaterial.opacity = 0.16 + (0.08 + Math.sin(time * speed * 1.2) * 0.04) * intensity;
-      aura.outer.rotation.y = time * 0.32;
-      aura.core.rotation.y = -time * 0.48;
+      aura.haze.scale.set(
+        1.05 + Math.sin(time * speed) * 0.08,
+        1.7 + Math.sin(time * speed * 0.72) * 0.1,
+        0.78 + Math.cos(time * speed) * 0.06
+      );
+      aura.hazeMaterial.opacity = 0.045 + (Math.sin(time * speed * 0.8) + 1) * 0.018;
       for (const flame of aura.flames) {
         const wave = Math.sin(time * speed + flame.phase);
-        flame.mesh.position.y = 0.3 + flame.height * (0.31 + wave * 0.07);
-        flame.mesh.scale.set(0.82 + wave * 0.2, 0.82 + Math.sin(time * speed * 1.35 + flame.phase) * 0.24, 0.82 + wave * 0.2);
-        flame.mesh.rotation.z = -Math.cos(flame.angle) * (0.18 + wave * 0.1);
-        flame.mesh.rotation.x = Math.sin(flame.angle) * (0.14 + wave * 0.08);
-        flame.mesh.material.opacity = 0.42 + (wave + 1) * 0.13;
+        const rise = (time * (0.55 + (flame.phase % 0.3)) + flame.phase) % 1;
+        const flicker = 0.82 + (wave + 1) * 0.14;
+        flame.mesh.position.set(
+          Math.cos(flame.angle + Math.sin(time * 2 + flame.phase) * 0.08) * flame.radius,
+          0.2 + rise * 2.35,
+          Math.sin(flame.angle + Math.sin(time * 2 + flame.phase) * 0.08) * flame.radius * 0.72
+        );
+        flame.mesh.scale.set(
+          (0.42 + (wave + 1) * 0.09) * flicker,
+          flame.height * (0.78 + (wave + 1) * 0.16),
+          1
+        );
+        flame.mesh.material.opacity = opacity * (0.28 + (1 - rise) * 0.42) * flicker;
       }
     };
-    animateAura(superSaiyanAura, superSaiyanActive, clock.elapsedTime, 10, 1.2);
-    animateAura(kaiokenAura, kaiokenActive, clock.elapsedTime, 15, 1.35);
+    animateAura(superSaiyanAura, superSaiyanActive, clock.elapsedTime, 8.5, 0.72);
+    animateAura(kaiokenAura, kaiokenActive, clock.elapsedTime, 12, 0.78);
     if (abilityGlow.visible) {
       const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
       const pulse = 1 + Math.sin(clock.elapsedTime * 18) * 0.12;
