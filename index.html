@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-3">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-4">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -40,10 +40,26 @@
       <div class="health-heading"><span class="health-icon" aria-hidden="true">♥</span><span>VIDA</span><strong>100 / 100</strong></div>
       <div class="health-track" role="img" aria-label="Vida: 100 de 100"><span class="health-fill"></span></div>
     </section>
+    <button id="pause-toggle" class="pause-toggle" type="button" aria-label="Pausar jogo" aria-keyshortcuts="Escape P"><span aria-hidden="true">Ⅱ</span><span>PAUSAR</span></button>
+    <section id="pause-menu" class="pause-menu" aria-hidden="true" inert>
+      <div class="pause-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="pause-eyebrow">WORLD TEST</div>
+        <h1 id="pause-title">JOGO PAUSADO</h1>
+        <p class="pause-description">Sua sessão está em pausa.</p>
+        <button id="resume-game" class="pause-primary" type="button">CONTINUAR</button>
+        <button id="reset-player" class="pause-secondary" type="button">REINICIAR PERSONAGEM</button>
+        <div class="pause-controls">
+          <span>CONTROLES</span>
+          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover</p>
+          <p><kbd>ESPAÇO</kbd> Pular <span class="control-separator">•</span> Mouse: câmera</p>
+          <p><kbd>ESC</kbd> ou <kbd>P</kbd> Retomar</p>
+        </div>
+      </div>
+    </section>
     <div class="help">WASD mover <i>•</i> Arraste para olhar <i>•</i> Scroll para zoom</div>
     <div id="status" role="status">Carregando mundo…</div>
     <div id="error" hidden></div>
   </main>
-  <script type="module" src="./src/game.js?v=3d-3"></script>
+  <script type="module" src="./src/game.js?v=3d-4"></script>
 </body>
 </html>
