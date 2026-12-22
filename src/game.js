@@ -568,15 +568,26 @@ try {
   const questTitle = document.querySelector("#quest-title");
   const questDescription = document.querySelector("#quest-description");
   const questStorageKey = "teste-de-kamehameha:quests:v1";
-  let completedQuestIds = [], activeQuestId = null, nearbyQuestNpc = null;
+  let completedQuestIds = [], activeQuestId = null, nearbyQuestNpc = null, savedQuestProgress = {};
   try {
     const saved = JSON.parse(localStorage.getItem(questStorageKey) || "{}");
+    savedQuestProgress = saved;
     completedQuestIds = Array.isArray(saved.completed) ? saved.completed.filter(id => questDefinitions.some(q => q.id === id)) : [];
     activeQuestId = questDefinitions.some(q => q.id === saved.active) && !completedQuestIds.includes(saved.active) ? saved.active : null;
   } catch { completedQuestIds = []; activeQuestId = null; }
   const activeQuest = () => questCharacters.find(q => q.id === activeQuestId) ?? null;
-  if (activeQuest()) activeQuest().enemy.visible = true;
-  function saveQuests() { try { localStorage.setItem(questStorageKey, JSON.stringify({active:activeQuestId,completed:completedQuestIds})); } catch { /* Optional persistence. */ } }
+  if (activeQuest()) {
+    const q = activeQuest();
+    q.currentHp = Number.isFinite(savedQuestProgress.hp) ? THREE.MathUtils.clamp(savedQuestProgress.hp, 0, q.hp) : q.hp;
+    q.defeated = Boolean(savedQuestProgress.defeated) || q.currentHp <= 0;
+    q.enemy.visible = !q.defeated;
+    q.hpFill.scale.x = q.currentHp / q.hp;
+  }
+  function saveQuests() {
+    const q = activeQuest();
+    try { localStorage.setItem(questStorageKey, JSON.stringify({active:activeQuestId,completed:completedQuestIds,hp:q?.currentHp,defeated:q?.defeated})); }
+    catch { /* Optional persistence. */ }
+  }
   function refreshQuestPanel() {
     const q = nearbyQuestNpc || activeQuest(); questPanel.hidden = !q; if (!q) return;
     questNpcName.textContent = nearbyQuestNpc ? q.name : "MISSÃO ATIVA"; questTitle.textContent = q.title;
@@ -603,7 +614,7 @@ try {
     const q=activeQuest(); if(!q||q.defeated||!q.enemy.visible) return false;
     q.currentHp=Math.max(0,q.currentHp-amount); const ratio=q.currentHp/q.hp; const size=q.boss?1.65:1;
     q.hpFill.scale.x=ratio; q.hpFill.position.x=-(1-ratio)*0.9*size;
-    if(q.currentHp<=0){q.defeated=true;q.enemy.visible=false;} refreshQuestPanel(); return true;
+    if(q.currentHp<=0){q.defeated=true;q.enemy.visible=false;} saveQuests(); refreshQuestPanel(); return true;
   }
   function questEnemyHitByShot(shot) {
     const q=activeQuest(); if(!q||q.defeated||!q.enemy.visible) return false;
