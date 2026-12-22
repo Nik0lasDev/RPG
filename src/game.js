@@ -479,6 +479,42 @@ try {
   const abilityStatus = document.querySelector("#ability-status");
   const abilityProjectiles = [];
   const abilityColor = new THREE.Color(abilityColorInput.value);
+  function createBeamTexture() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 512;
+    const context = canvas.getContext("2d");
+    const radial = context.createLinearGradient(0, 0, canvas.width, 0);
+    radial.addColorStop(0, "rgba(255,255,255,0)");
+    radial.addColorStop(0.2, "rgba(255,255,255,0.16)");
+    radial.addColorStop(0.42, "rgba(255,255,255,0.72)");
+    radial.addColorStop(0.5, "rgba(255,255,255,1)");
+    radial.addColorStop(0.58, "rgba(255,255,255,0.72)");
+    radial.addColorStop(0.8, "rgba(255,255,255,0.16)");
+    radial.addColorStop(1, "rgba(255,255,255,0)");
+    context.fillStyle = radial;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < 34; i++) {
+      const x = 8 + ((i * 73) % 240);
+      const width = 1 + (i % 4);
+      const alpha = 0.12 + (i % 5) * 0.07;
+      const streak = context.createLinearGradient(0, 0, 0, canvas.height);
+      streak.addColorStop(0, "rgba(255,255,255,0)");
+      streak.addColorStop(0.18, `rgba(255,255,255,${alpha})`);
+      streak.addColorStop(0.5, "rgba(255,255,255,0.9)");
+      streak.addColorStop(0.82, `rgba(255,255,255,${alpha})`);
+      streak.addColorStop(1, "rgba(255,255,255,0)");
+      context.fillStyle = streak;
+      context.fillRect(x, 0, width, canvas.height);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return texture;
+  }
+  const beamTexture = createBeamTexture();
   const abilityArms = limbs.filter(limb => !limb.leg);
   const abilityGlowMaterial = new THREE.MeshBasicMaterial({
     color: abilityColor, transparent: true, opacity: 0.62,
@@ -527,22 +563,43 @@ try {
   function spawnAbility(kind, charge = 0) {
     const isBeam = kind === "kame";
     const power = isBeam ? 1 + charge / 1.4 * 2.2 : 1;
-    const material = new THREE.MeshBasicMaterial({
-      color: abilityColor.clone(), transparent: true, opacity: isBeam ? 0.78 : 0.96,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const beamLength = 2.6 + charge * 5.5;
-    const geometry = isBeam
-      ? new THREE.CylinderGeometry(0.42 * power, 0.7 * power, beamLength, 12, 1, true)
-      : new THREE.SphereGeometry(0.48, 12, 10);
-    const projectile = new THREE.Mesh(geometry, material);
     const forward = new THREE.Vector3(-Math.sin(avatar.rotation.y), 0, -Math.cos(avatar.rotation.y));
-    if (isBeam) projectile.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+    const beamLength = 2.6 + charge * 5.5;
+    let projectile;
+    let geometry;
+    let material;
+    let innerGeometry = null;
+    let innerMaterial = null;
+    if (isBeam) {
+      projectile = new THREE.Group();
+      geometry = new THREE.CylinderGeometry(0.42 * power, 0.7 * power, beamLength, 32, 1, true);
+      material = new THREE.MeshBasicMaterial({
+        color: abilityColor.clone(), map: beamTexture, transparent: true,
+        opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const outer = new THREE.Mesh(geometry, material);
+      projectile.add(outer);
+      innerGeometry = new THREE.CylinderGeometry(0.16 * power, 0.28 * power, beamLength * 1.005, 20, 1, true);
+      innerMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.94,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      projectile.add(new THREE.Mesh(innerGeometry, innerMaterial));
+      projectile.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+    } else {
+      geometry = new THREE.SphereGeometry(0.48, 16, 12);
+      material = new THREE.MeshBasicMaterial({
+        color: abilityColor.clone(), transparent: true, opacity: 0.96,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      projectile = new THREE.Mesh(geometry, material);
+    }
     projectile.position.copy(avatar.position).add(new THREE.Vector3(0, 2.45, 0)).addScaledVector(forward, isBeam ? beamLength * 0.48 : 1.35);
     scene.add(projectile);
     abilityProjectiles.push({
-      mesh: projectile, material, geometry, direction: forward,
-      speed: isBeam ? 48 + charge * 18 : 34,
+      mesh: projectile, material, geometry, innerMaterial, innerGeometry,
+      direction: forward, speed: isBeam ? 48 + charge * 18 : 34,
       distance: 0, maxDistance: isBeam ? 70 + charge * 24 : 62,
       radius: isBeam ? 1.2 * power : 0.75, kind, charge
     });
@@ -632,6 +689,11 @@ try {
       const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);
       shot.mesh.position.addScaledVector(shot.direction, step);
       shot.distance += step;
+      if (shot.kind === "kame") {
+        beamTexture.offset.y = (beamTexture.offset.y - dt * 2.8) % 1;
+        shot.mesh.scale.x = 1 + Math.sin(clock.elapsedTime * 24) * 0.035;
+        shot.mesh.scale.z = 1 + Math.cos(clock.elapsedTime * 21) * 0.035;
+      }
       const hitDistance = Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ);
       if (hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {
         dummyHitTime = 0.22;
@@ -639,7 +701,11 @@ try {
         shot.distance = shot.maxDistance;
       }
       if (shot.distance >= shot.maxDistance) {
-        scene.remove(shot.mesh); shot.geometry.dispose(); shot.material.dispose();
+        scene.remove(shot.mesh);
+        shot.geometry.dispose();
+        shot.material.dispose();
+        shot.innerGeometry?.dispose();
+        shot.innerMaterial?.dispose();
         abilityProjectiles.splice(i, 1);
       }
     }
