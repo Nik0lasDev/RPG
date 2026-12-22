@@ -35,6 +35,19 @@
 </head>
 <body>
   <main id="game" aria-label="Mundo 3D">
+    <button id="multiplayer-toggle" class="multiplayer-toggle" type="button" aria-expanded="false" aria-controls="multiplayer-panel">🌐 MULTIPLAYER</button>
+    <section id="multiplayer-panel" class="multiplayer-panel" aria-hidden="true" inert>
+      <div class="multiplayer-card" role="dialog" aria-modal="false" aria-labelledby="multiplayer-title">
+        <div class="multiplayer-heading"><div><span class="multiplayer-eyebrow">JOGUE COM OUTRAS PESSOAS</span><h2 id="multiplayer-title">MULTIPLAYER</h2></div><button id="multiplayer-close" class="multiplayer-close" type="button" aria-label="Fechar multiplayer">×</button></div>
+        <p class="multiplayer-description">Crie uma sala para hospedar no seu computador ou entre usando o código de um amigo.</p>
+        <button id="multiplayer-host" class="multiplayer-primary" type="button">CRIAR SALA</button>
+        <div class="multiplayer-join"><label for="multiplayer-code">CÓDIGO DA SALA</label><input id="multiplayer-code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="EX.: A7K9Q2"><button id="multiplayer-join" type="button">ENTRAR</button></div>
+        <div class="multiplayer-room" id="multiplayer-room" hidden><span>SUA SALA</span><strong id="multiplayer-room-code">------</strong><button id="multiplayer-copy" type="button">COPIAR CÓDIGO</button></div>
+        <p id="multiplayer-status" class="multiplayer-status" role="status" aria-live="polite">Desconectado. Crie uma sala ou entre em uma existente.</p>
+        <button id="multiplayer-leave" class="multiplayer-leave" type="button" hidden>ENCERRAR CONEXÃO</button>
+        <small class="multiplayer-note">O anfitrião precisa permanecer no jogo. A conexão direta depende da rede dos participantes.</small>
+      </div>
+    </section>
     <section class="player-hud" aria-label="Status do jogador">
       <div class="health-heading"><span class="health-icon" aria-hidden="true">♥</span><span>VIDA</span><strong id="health-value">100 / 100</strong></div>
       <div class="health-track" role="img" aria-label="Vida: 100 de 100"><span id="health-fill" class="health-fill"></span></div>
@@ -87,6 +100,7 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./src/game.js?v=3d-40"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script type="module" src="./src/game.js?v=3d-41"></script>
 </body>
 </html>
