@@ -143,9 +143,18 @@ try {
   const keys = new Set();
   let yaw = 0.18, pitch = 0.28, distance = 14;
   let dragging = false, lastX = 0, lastY = 0;
+  let grounded = true;
+  let verticalVelocity = 0;
+  let groundY = avatar.position.y;
+  const jumpSpeed = 8.5;
+  const gravity = 22;
   const target = new THREE.Vector3();
   const keyDown = e => {
-    if (["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
+    if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
+    if (e.code === "Space" && !e.repeat && grounded) {
+      grounded = false;
+      verticalVelocity = jumpSpeed;
+    }
     keys.add(e.code);
   };
   const keyUp = e => keys.delete(e.code);
@@ -199,7 +208,21 @@ try {
       Math.abs(avatar.position.z) <= 2.6;
     const surfaceY = onSpawnPad ? 0.4775 : -0.12;
     const desiredRootY = surfaceY + 0.08;
-    avatar.position.y = THREE.MathUtils.damp(avatar.position.y, desiredRootY, 18, dt);
+    groundY = THREE.MathUtils.damp(groundY, desiredRootY, 18, dt);
+
+    // Jump physics: gravity acts only while airborne; landing uses the
+    // currently selected surface height (spawn pad or surrounding floor).
+    if (!grounded) {
+      verticalVelocity -= gravity * dt;
+      avatar.position.y += verticalVelocity * dt;
+      if (avatar.position.y <= groundY) {
+        avatar.position.y = groundY;
+        verticalVelocity = 0;
+        grounded = true;
+      }
+    } else {
+      avatar.position.y = groundY;
+    }
 
     target.set(avatar.position.x,avatar.position.y+1.7,avatar.position.z);
     const horizontal=Math.cos(pitch)*distance;
