@@ -405,7 +405,7 @@ try {
     addCube(0, 0, 0, 0.22, 0.78, 0.22, markerMat, marker);
     addCube(0, -0.52, 0, 0.22, 0.22, 0.22, markerMat, marker);
     marker.position.y = 4.6; npc.add(marker);
-    npc.position.set(island.x, surfaceAt(island.x, island.z) ?? island.height, island.z);
+    npc.position.set(island.x, (surfaceAt(island.x, island.z) ?? island.height) - 0.56, island.z);
     scene.add(npc);
     const enemy = new THREE.Group();
     const enemyMat = new THREE.MeshStandardMaterial({ color: q.color, roughness: 0.86 });
@@ -415,7 +415,10 @@ try {
     addCube(0, 2.95*s, 0, 1.02*s, 1.02*s, 0.9*s, enemyMat, enemy);
     addCube(-0.23*s, 3.05*s, -0.47*s, 0.13*s, 0.13*s, 0.06, dark, enemy);
     addCube(0.23*s, 3.05*s, -0.47*s, 0.13*s, 0.13*s, 0.06, dark, enemy);
-    for (const side of [-1,1]) addCube(side*0.8*s, 1.9*s, 0, 0.42*s, 1.4*s, 0.48*s, enemyMat, enemy);
+    for (const side of [-1,1]) {
+      addCube(side*0.8*s, 1.9*s, 0, 0.42*s, 1.4*s, 0.48*s, enemyMat, enemy);
+      addCube(side*0.34*s, 0.52*s, 0, 0.48*s, 1.0*s, 0.56*s, dark, enemy);
+    }
     const hpFill = addCube(0, 4*s, -0.08, 1.8*s, 0.1, 0.05, new THREE.MeshBasicMaterial({color:0xf04455}), enemy);
     const ex = island.x + q.offset[0], ez = island.z + q.offset[1];
     enemy.position.set(ex, surfaceAt(ex, ez) ?? island.height, ez);
