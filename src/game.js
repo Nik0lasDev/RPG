@@ -479,6 +479,18 @@ try {
   const abilityStatus = document.querySelector("#ability-status");
   const abilityProjectiles = [];
   const abilityColor = new THREE.Color(abilityColorInput.value);
+  const abilityArms = limbs.filter(limb => !limb.leg);
+  const abilityGlowMaterial = new THREE.MeshBasicMaterial({
+    color: abilityColor, transparent: true, opacity: 0.62,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const abilityGlow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), abilityGlowMaterial);
+  abilityGlow.position.set(0, 2.75, -1.2);
+  abilityGlow.visible = false;
+  avatar.add(abilityGlow);
+  let abilityCastTime = 0;
+  let abilityCastKind = null;
+  let abilityCastCharge = 0;
   let kameCharging = false;
   let kameCharge = 0;
   let kamePointerHeld = false;
@@ -490,7 +502,10 @@ try {
   }
   abilitiesToggle.addEventListener("click", () => setAbilitiesOpen(abilitiesMenu.inert));
   abilitiesClose.addEventListener("click", () => setAbilitiesOpen(false));
-  abilityColorInput.addEventListener("input", () => abilityColor.set(abilityColorInput.value));
+  abilityColorInput.addEventListener("input", () => {
+    abilityColor.set(abilityColorInput.value);
+    abilityGlowMaterial.color.copy(abilityColor);
+  });
   function refreshAbilities() {
     const kiUnlocked = level >= abilityUnlocks.ki;
     const kameUnlocked = level >= abilityUnlocks.kame;
@@ -504,6 +519,11 @@ try {
     else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
     else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
   }
+  function playAbilityAnimation(kind, charge = 0) {
+    abilityCastKind = kind;
+    abilityCastCharge = charge;
+    abilityCastTime = kind === "kame" ? 0.62 : 0.42;
+  }
   function spawnAbility(kind, charge = 0) {
     const isBeam = kind === "kame";
     const power = isBeam ? 1 + charge / 1.4 * 2.2 : 1;
@@ -511,25 +531,27 @@ try {
       color: abilityColor.clone(), transparent: true, opacity: isBeam ? 0.78 : 0.96,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
+    const beamLength = 2.6 + charge * 5.5;
     const geometry = isBeam
-      ? new THREE.CylinderGeometry(0.42 * power, 0.7 * power, 2.6 + charge * 5.5, 12, 1, true)
+      ? new THREE.CylinderGeometry(0.42 * power, 0.7 * power, beamLength, 12, 1, true)
       : new THREE.SphereGeometry(0.48, 12, 10);
     const projectile = new THREE.Mesh(geometry, material);
-    if (isBeam) projectile.rotation.x = Math.PI / 2;
     const forward = new THREE.Vector3(-Math.sin(avatar.rotation.y), 0, -Math.cos(avatar.rotation.y));
-    projectile.position.copy(avatar.position).add(new THREE.Vector3(0, 2.45, 0)).addScaledVector(forward, 1.35);
+    if (isBeam) projectile.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forward);
+    projectile.position.copy(avatar.position).add(new THREE.Vector3(0, 2.45, 0)).addScaledVector(forward, isBeam ? beamLength * 0.48 : 1.35);
     scene.add(projectile);
     abilityProjectiles.push({
       mesh: projectile, material, geometry, direction: forward,
       speed: isBeam ? 48 + charge * 18 : 34,
       distance: 0, maxDistance: isBeam ? 70 + charge * 24 : 62,
-      radius: isBeam ? 1.2 * power : 0.75, kind
+      radius: isBeam ? 1.2 * power : 0.75, kind, charge
     });
     cameraShake = Math.max(cameraShake, isBeam ? 0.22 + charge * 0.12 : 0.1);
   }
   function fireKi() {
     if (isPaused || level < abilityUnlocks.ki || energy < 20) return;
     energy -= 20;
+    playAbilityAnimation("ki");
     spawnAbility("ki");
     refreshProgress();
     refreshAbilities();
@@ -538,6 +560,7 @@ try {
     if (isPaused || level < abilityUnlocks.kame || kameCharging || energy < 35) return;
     energy -= 35;
     kameCharging = true;
+    playAbilityAnimation("kame");
     kameCharge = 0;
     refreshProgress();
     refreshAbilities();
@@ -548,6 +571,7 @@ try {
     const charge = kameCharge;
     energy = Math.max(0, energy - charge * 25);
     kameCharge = 0;
+    playAbilityAnimation("kame", charge);
     spawnAbility("kame", charge);
     refreshProgress();
     refreshAbilities();
@@ -602,6 +626,22 @@ try {
     }
     if (!isPaused) refreshProgress();
     refreshAbilities();
+    if (abilityCastTime > 0) abilityCastTime = Math.max(0, abilityCastTime - dt);
+    const chargingPose = kameCharging ? 1 : 0;
+    const castPose = abilityCastTime > 0 ? abilityCastTime / (abilityCastKind === "kame" ? 0.62 : 0.42) : 0;
+    const pose = Math.max(chargingPose, castPose);
+    for (const arm of abilityArms) {
+      arm.hip.rotation.x = THREE.MathUtils.damp(arm.hip.rotation.x, -1.12 * pose, 15, dt);
+      arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.14 * pose, 15, dt);
+    }
+    abilityGlow.visible = pose > 0.03;
+    if (abilityGlow.visible) {
+      const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
+      const pulse = 1 + Math.sin(clock.elapsedTime * 18) * 0.12;
+      const glowScale = (0.35 + chargeRatio * 0.9 + (1 - pose) * 0.15) * pulse;
+      abilityGlow.scale.setScalar(glowScale);
+      abilityGlowMaterial.opacity = 0.35 + pose * 0.4;
+    }
     for (let i = abilityProjectiles.length - 1; i >= 0; i--) {
       const shot = abilityProjectiles[i];
       const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);
@@ -610,6 +650,7 @@ try {
       const hitDistance = Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ);
       if (hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {
         dummyHitTime = 0.22;
+        gainPunchXp(shot.kind === "kame" ? Math.round(55 + shot.charge * 25) : 30);
         shot.distance = shot.maxDistance;
       }
       if (shot.distance >= shot.maxDistance) {
