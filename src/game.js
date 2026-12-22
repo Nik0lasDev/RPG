@@ -831,8 +831,9 @@ try {
       // Arms hang along local -Y; positive X rotation brings both hands
       // forward toward local -Z, matching the punch direction convention.
       arm.hip.rotation.x = THREE.MathUtils.damp(arm.hip.rotation.x, 1.12 * pose, 15, dt);
-      // Rotate each arm slightly inward so both hands meet at the energy core.
-      arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.14 * pose, 15, dt);
+      // Bring both forearms toward the centerline so the hands meet
+      // in front of the chest in the classic two-handed Kamehameha pose.
+      arm.hip.rotation.z = THREE.MathUtils.damp(arm.hip.rotation.z, arm.side * -0.62 * pose, 15, dt);
     }
     abilityGlow.visible = pose > 0.03;
     if (abilityGlow.visible) {
