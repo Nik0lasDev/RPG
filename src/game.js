@@ -1840,10 +1840,11 @@ try {
     const animateAura = (aura, active, time, speed, opacity) => {
       if (!active) return;
       const expansion = transformationTime > 0 ? 1.18 + Math.sin((1 - transformationTime / transformationDuration) * Math.PI) * 0.38 : 1;
+      aura.group.scale.setScalar(expansion);
       aura.haze.scale.set(
-        expansion * (1.32 + Math.sin(time * speed) * 0.1),
-        expansion * (1.2 + Math.sin(time * speed * 0.72) * 0.12),
-        expansion * (1.32 + Math.cos(time * speed) * 0.08)
+        1.32 + Math.sin(time * speed) * 0.1,
+        1.2 + Math.sin(time * speed * 0.72) * 0.12,
+        1.32 + Math.cos(time * speed) * 0.08
       );
       aura.hazeMaterial.opacity = 0.045 + (Math.sin(time * speed * 0.8) + 1) * 0.018;
       for (const flame of aura.flames) {
@@ -1879,9 +1880,7 @@ try {
           limb.hip.rotation.z = THREE.MathUtils.damp(limb.hip.rotation.z, limb.side * (0.35 + powerUpPose * 0.42), 9, dt);
         }
       }
-      const activeAura = superSaiyanActive ? superSaiyanAura : kaiokenAura;
-      activeAura.group.scale.setScalar(1.18 + powerUpPose * 0.38);
-      activeAura.hazeMaterial.opacity = 0.08 + powerUpPose * 0.1;
+      // Aura expansion is applied in animateAura and smoothly returns to normal size.
     }
     if (abilityGlow.visible) {
       const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
