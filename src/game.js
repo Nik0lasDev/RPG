@@ -113,25 +113,25 @@ try {
   function makeLeg(x) {
     const hip = new THREE.Group(); hip.position.set(x,1.78,0); avatar.add(hip);
     sphere(hip,0.13,pants,[0,0,0]);
-    box(hip,0.48,0.86,0.48,pants,-0.42);
+    box(hip,0.58,0.86,0.58,pants,-0.42);
     const knee = new THREE.Group(); knee.position.y = -0.82; hip.add(knee);
     sphere(knee,0.12,pants,[0,0,0]);
-    box(knee,0.43,0.86,0.44,pants,-0.4);
+    box(knee,0.56,0.86,0.56,pants,-0.4);
     const ankle = new THREE.Group(); ankle.position.y=-0.8; knee.add(ankle);
     sphere(ankle,0.09,pants,[0,0,0]);
-    box(ankle,0.48,0.22,0.68,pants,-0.12).position.z=-0.08;
+    box(ankle,0.56,0.24,0.72,pants,-0.12).position.z=-0.08;
     limbs.push({hip,knee,side:x<0?-1:1,leg:true});
   }
   function makeArm(x) {
     const shoulder = new THREE.Group(); shoulder.position.set(x,3.08,0); avatar.add(shoulder);
     sphere(shoulder,0.13,shirt,[0,0,0]);
-    box(shoulder,0.43,0.78,0.46,shirt,-0.38);
+    box(shoulder,0.54,0.78,0.56,shirt,-0.38);
     const elbow = new THREE.Group(); elbow.position.y=-0.76; shoulder.add(elbow);
     sphere(elbow,0.1,skin,[0,0,0]);
-    box(elbow,0.38,0.78,0.4,skin,-0.36);
+    box(elbow,0.52,0.78,0.54,skin,-0.36);
     const wrist = new THREE.Group(); wrist.position.y=-0.72; elbow.add(wrist);
     sphere(wrist,0.08,skin,[0,0,0]);
-    box(wrist,0.38,0.28,0.4,skin,-0.13);
+    box(wrist,0.5,0.3,0.52,skin,-0.13);
     limbs.push({hip:shoulder,knee:elbow,side:x<0?-1:1,leg:false});
   }
   makeLeg(-0.36); makeLeg(0.36);
