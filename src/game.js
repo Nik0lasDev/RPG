@@ -141,6 +141,11 @@ try {
 
   // Orbit camera and keyboard movement.
   const keys = new Set();
+  const pauseMenu = document.querySelector("#pause-menu");
+  const pauseToggle = document.querySelector("#pause-toggle");
+  const resumeButton = document.querySelector("#resume-game");
+  const resetButton = document.querySelector("#reset-player");
+  let isPaused = false;
   let yaw = 0.18, pitch = 0.28, distance = 14;
   let dragging = false, lastX = 0, lastY = 0;
   let grounded = true;
@@ -149,7 +154,45 @@ try {
   const jumpSpeed = 8.5;
   const gravity = 22;
   const target = new THREE.Vector3();
+  function setPaused(paused) {
+    isPaused = paused;
+    keys.clear();
+    dragging = false;
+    pauseMenu.inert = !paused;
+    pauseMenu.setAttribute("aria-hidden", String(!paused));
+    pauseToggle.setAttribute("aria-label", paused ? "Abrir jogo" : "Pausar jogo");
+    pauseToggle.querySelector("span").textContent = paused ? "▶" : "Ⅱ";
+    pauseToggle.lastElementChild.textContent = paused ? "RETOMAR" : "PAUSAR";
+    if (paused) resumeButton.focus();
+    else pauseToggle.focus();
+  }
+
+  pauseToggle.addEventListener("click", () => setPaused(!isPaused));
+  resumeButton.addEventListener("click", () => setPaused(false));
+  resetButton.addEventListener("click", () => {
+    avatar.position.set(0, 0.5575, 1.5);
+    avatar.rotation.set(0, 0, 0);
+    grounded = true;
+    verticalVelocity = 0;
+    groundY = avatar.position.y;
+    for (const limb of limbs) {
+      limb.hip.rotation.set(0, 0, 0);
+      limb.knee.rotation.set(0, 0, 0);
+    }
+    setPaused(false);
+  });
+
   const keyDown = e => {
+    if (e.code === "Escape" || e.code === "KeyP") {
+      e.preventDefault();
+      if (!e.repeat) setPaused(!isPaused);
+      return;
+    }
+    if (isPaused) {
+      if (e.code === "Tab") return;
+      e.preventDefault();
+      return;
+    }
     if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
     if (e.code === "Space" && !e.repeat && grounded) {
       grounded = false;
@@ -161,6 +204,7 @@ try {
   addEventListener("keydown", keyDown);
   addEventListener("keyup", keyUp);
   renderer.domElement.addEventListener("pointerdown", e => {
+    if (isPaused) return;
     dragging = true; lastX=e.clientX; lastY=e.clientY;
     renderer.domElement.setPointerCapture(e.pointerId);
   });
@@ -173,6 +217,7 @@ try {
     lastX=e.clientX; lastY=e.clientY;
   });
   renderer.domElement.addEventListener("wheel", e => {
+    if (isPaused) return;
     distance=THREE.MathUtils.clamp(distance+e.deltaY*0.012,7,32);
   }, {passive:true});
 
@@ -180,6 +225,7 @@ try {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
+    if (!isPaused) {
     const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
     const move = new THREE.Vector3();
@@ -222,6 +268,7 @@ try {
       }
     } else {
       avatar.position.y = groundY;
+    }
     }
 
     target.set(avatar.position.x,avatar.position.y+1.7,avatar.position.z);
