@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-38">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-39">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -59,6 +59,14 @@
     <button id="sprint-button" class="sprint-button" type="button" aria-label="Segure para correr" aria-pressed="false">CORRER</button>
     <button id="pause-toggle" class="pause-toggle" type="button" aria-label="Pausar jogo" aria-keyshortcuts="Escape P"><span aria-hidden="true">Ⅱ</span><span>PAUSAR</span></button>
     <button id="abilities-toggle" class="abilities-toggle" type="button" aria-expanded="false" aria-controls="abilities-menu">✦ HABILIDADES</button>
+    <button id="equipment-toggle" class="equipment-toggle" type="button" aria-expanded="false" aria-controls="equipment-menu">🎒 EQUIPAMENTOS</button>
+    <section id="equipment-menu" class="equipment-menu" aria-hidden="true" inert>
+      <div class="equipment-panel" role="dialog" aria-modal="false" aria-labelledby="equipment-title">
+        <div class="equipment-heading"><div><span class="equipment-eyebrow">ITENS DO PERSONAGEM</span><h2 id="equipment-title">EQUIPAMENTOS</h2></div><button id="equipment-close" class="equipment-close" type="button" aria-label="Fechar equipamentos">×</button></div>
+        <article class="equipment-card"><div><strong>PESOS DE TREINAMENTO</strong><span id="weights-description">Receba os pesos com o Senhor Kaio a partir do nível 15.</span></div><button id="weights-toggle" type="button" disabled>AINDA NÃO OBTIDO</button></article>
+        <p id="equipment-status" class="equipment-status" role="status">Os itens obtidos ficam disponíveis neste menu.</p>
+      </div>
+    </section>
     <section id="abilities-menu" class="abilities-menu" aria-hidden="true" inert>
       <div class="abilities-panel" role="dialog" aria-modal="false" aria-labelledby="abilities-title">
         <div class="abilities-heading"><div><span class="abilities-eyebrow">TÉCNICAS DE COMBATE</span><h2 id="abilities-title">HABILIDADES</h2></div><button id="abilities-close" class="abilities-close" type="button" aria-label="Fechar habilidades">×</button></div>
@@ -103,6 +111,6 @@
     </section>
   </main>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script type="module" src="./src/game.js?v=3d-46"></script>
+  <script type="module" src="./src/game.js?v=3d-47"></script>
 </body>
 </html>
