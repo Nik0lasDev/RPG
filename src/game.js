@@ -436,7 +436,6 @@ try {
     });
     const wave = new THREE.Mesh(shockwaveGeometry, material);
     wave.position.set(0, 2.05, -1.12);
-    wave.rotation.y = Math.PI / 2;
     wave.scale.setScalar(0.45);
     avatar.add(wave);
     shockwaves.push({ mesh: wave, material, age: 0, duration: 0.38 + Math.min(level, 10) * 0.025, strength });
