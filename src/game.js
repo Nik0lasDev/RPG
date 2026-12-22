@@ -1051,20 +1051,45 @@ try {
     else questDescription.textContent = "Missão em andamento: mantenha o Kaioken ativo por 8 segundos.";
     refreshAbilities();
   }
+  let superSaiyanPresses = 0;
+  let kaiokenPresses = 0;
+  let transformationTime = 0;
+  const transformationDuration = 1.45;
+  const transformationClicksNeeded = () => Math.max(1, 20 - level);
+  function beginTransformation() {
+    transformationTime = transformationDuration;
+    cameraShake = Math.max(cameraShake, 0.42);
+  }
   function toggleSuperSaiyan() {
     if (isPaused || level < 10) return;
-    if (!superSaiyanActive && energy < 20) return;
-    superSaiyanActive = !superSaiyanActive;
+    if (superSaiyanActive) {
+      superSaiyanActive = false;
+      superSaiyanPresses = 0;
+    } else {
+      if (energy < 20) return;
+      superSaiyanPresses++;
+      if (superSaiyanPresses >= transformationClicksNeeded()) {
+        superSaiyanPresses = 0;
+        superSaiyanActive = true;
+        beginTransformation();
+      }
+    }
     refreshAbilities();
   }
   function toggleKaioken() {
     if (isPaused || (!kaioTraining.accepted && !kaioTraining.completed)) return;
-    if (!kaiokenActive) {
-      if (playerHealth <= 10) return;
-      kaiokenActive = true;
-    } else {
+    if (kaiokenActive) {
       kaiokenActive = false;
+      kaiokenPresses = 0;
       if (!kaioTraining.completed) kaioTrainingTime = 0;
+    } else {
+      if (playerHealth <= 10) return;
+      kaiokenPresses++;
+      if (kaiokenPresses >= transformationClicksNeeded()) {
+        kaiokenPresses = 0;
+        kaiokenActive = true;
+        beginTransformation();
+      }
     }
     refreshAbilities(); refreshQuestPanel();
   }
@@ -1258,7 +1283,7 @@ try {
     const flames = [];
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2;
-      const radius = 0.67 + (i % 4) * 0.055;
+      const radius = 0.92 + (i % 4) * 0.11;
       const spriteMaterial = new THREE.SpriteMaterial({
         map: flameTexture, color: 0xffffff,
         transparent: true, opacity: 0.48 + (i % 3) * 0.08,
@@ -1266,9 +1291,9 @@ try {
         depthTest: true
       });
       const flame = new THREE.Sprite(spriteMaterial);
-      const height = 1.15 + (i % 5) * 0.22;
-      flame.scale.set(0.48 + (i % 3) * 0.1, height, 1);
-      flame.position.set(Math.cos(angle) * radius, 0.65 + (i % 4) * 0.42, Math.sin(angle) * radius * 0.72);
+      const height = 1.55 + (i % 5) * 0.28;
+      flame.scale.set(0.68 + (i % 3) * 0.13, height, 1);
+      flame.position.set(Math.cos(angle) * radius, 0.8 + (i % 4) * 0.55, Math.sin(angle) * radius * 0.72);
       group.add(flame);
       flames.push({
         mesh: flame, angle, phase: i * 1.37,
@@ -1278,8 +1303,8 @@ try {
     avatar.add(group);
     return { group, haze, hazeMaterial, flames };
   }
-  const kaiokenAura = createTransformationAura("#ff241b", "#fff2a0", 24);
-  const superSaiyanAura = createTransformationAura("#ffb91f", "#fffbd0", 26);
+  const kaiokenAura = createTransformationAura("#ff241b", "#fff2a0", 32);
+  const superSaiyanAura = createTransformationAura("#ffb91f", "#fffbd0", 34);
   let superSaiyanActive = false;
   let abilityCastTime = 0;
   let abilityCastKind = null;
@@ -1312,15 +1337,20 @@ try {
     if (!kiUnlocked) abilityStatus.textContent = "Esferas de Ki: desbloqueia no nível 2.";
     else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
     else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
+    const clicksNeeded = transformationClicksNeeded();
     if (superSaiyanButton) {
       superSaiyanButton.hidden = level < 10;
-      superSaiyanButton.textContent = superSaiyanActive ? "DESATIVAR · T" : "TRANSFORMAR · T";
+      superSaiyanButton.textContent = superSaiyanActive
+        ? "DESATIVAR · T"
+        : (superSaiyanPresses ? `TRANSFORMANDO ${superSaiyanPresses}/${clicksNeeded}` : `TRANSFORMAR · T (${clicksNeeded}x)`);
       superSaiyanButton.setAttribute("aria-pressed", String(superSaiyanActive));
       superSaiyanButton.disabled = !superSaiyanActive && energy < 20;
     }
     if (kaiokenButton) {
       kaiokenButton.hidden = !kaioTraining.accepted && !kaioTraining.completed;
-      kaiokenButton.textContent = kaiokenActive ? "DESATIVAR · R" : "ATIVAR · R";
+      kaiokenButton.textContent = kaiokenActive
+        ? "DESATIVAR · R"
+        : (kaiokenPresses ? `ATIVANDO ${kaiokenPresses}/${clicksNeeded}` : `ATIVAR · R (${clicksNeeded}x)`);
       kaiokenButton.setAttribute("aria-pressed", String(kaiokenActive));
     }
     if (kaiokenStatus) {
@@ -1809,10 +1839,11 @@ try {
     hairMat.color.set(superSaiyanActive ? 0xffd34e : 0x30251f);
     const animateAura = (aura, active, time, speed, opacity) => {
       if (!active) return;
+      const expansion = transformationTime > 0 ? 1.18 + Math.sin((1 - transformationTime / transformationDuration) * Math.PI) * 0.38 : 1;
       aura.haze.scale.set(
-        1.05 + Math.sin(time * speed) * 0.08,
-        1.7 + Math.sin(time * speed * 0.72) * 0.1,
-        0.78 + Math.cos(time * speed) * 0.06
+        expansion * (1.32 + Math.sin(time * speed) * 0.1),
+        expansion * (1.2 + Math.sin(time * speed * 0.72) * 0.12),
+        expansion * (1.32 + Math.cos(time * speed) * 0.08)
       );
       aura.hazeMaterial.opacity = 0.045 + (Math.sin(time * speed * 0.8) + 1) * 0.018;
       for (const flame of aura.flames) {
@@ -1834,6 +1865,24 @@ try {
     };
     animateAura(superSaiyanAura, superSaiyanActive, clock.elapsedTime, 8.5, 0.72);
     animateAura(kaiokenAura, kaiokenActive, clock.elapsedTime, 12, 0.78);
+    if (transformationTime > 0) {
+      transformationTime = Math.max(0, transformationTime - dt);
+      const progress = 1 - transformationTime / transformationDuration;
+      const powerUpPose = Math.sin(progress * Math.PI);
+      avatar.rotation.x = THREE.MathUtils.damp(avatar.rotation.x, -0.1 * powerUpPose, 8, dt);
+      for (const limb of limbs) {
+        if (limb.leg) {
+          limb.hip.rotation.z += limb.side * 0.28 * powerUpPose;
+          limb.hip.rotation.x -= 0.18 * powerUpPose;
+        } else {
+          limb.hip.rotation.x = THREE.MathUtils.damp(limb.hip.rotation.x, 1.35 + powerUpPose * 0.7, 9, dt);
+          limb.hip.rotation.z = THREE.MathUtils.damp(limb.hip.rotation.z, limb.side * (0.35 + powerUpPose * 0.42), 9, dt);
+        }
+      }
+      const activeAura = superSaiyanActive ? superSaiyanAura : kaiokenAura;
+      activeAura.group.scale.setScalar(1.18 + powerUpPose * 0.38);
+      activeAura.hazeMaterial.opacity = 0.08 + powerUpPose * 0.1;
+    }
     if (abilityGlow.visible) {
       const chargeRatio = kameCharging ? kameCharge / 1.4 : (abilityCastKind === "kame" ? abilityCastCharge / 1.4 : 0);
       const pulse = 1 + Math.sin(clock.elapsedTime * 18) * 0.12;
