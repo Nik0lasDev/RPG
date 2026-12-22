@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Teste de Kamehameha — Mundo 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=3d-29">
+  <link rel="stylesheet" href="./src/styles.css?v=3d-30">
   <script>
     // Remove service workers and cached assets left by the previous game.
     (async () => {
@@ -52,6 +52,7 @@
         <article class="ability-card"><div><strong>ESFERAS DE KI</strong><span>Desbloqueia no nível 2 · Custo: 20 energia</span></div><button id="ki-fire" type="button">DISPARAR · F</button></article>
         <article class="ability-card"><div><strong>KAMEHAMEHA</strong><span>Desbloqueia no nível 5 · 35 energia + até 35 ao carregar</span><small>Segure para carregar e solte para disparar. Quanto maior a carga, maior e mais forte o feixe. Acertos no alvo concedem XP.</small></div><button id="kame-fire" type="button">CARREGAR · G</button></article>
         <p id="ability-status" class="ability-status">Suba de nível para desbloquear técnicas.</p>
+        <p id="flight-status" class="ability-status" hidden>VOO DESBLOQUEADO · V para decolar</p>
       </div>
     </section>
     <section id="pause-menu" class="pause-menu" aria-hidden="true" inert>
@@ -64,12 +65,13 @@
         <div class="pause-controls">
           <span>CONTROLES</span>
           <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover</p>
-          <p><kbd>ESPAÇO</kbd> Pular <span class="control-separator">•</span> Mouse: câmera</p>
+          <p><kbd>ESPAÇO</kbd> Pular / subir voando <span class="control-separator">•</span> <kbd>SHIFT</kbd> Descer</p>
+          <p><kbd>V</kbd> Ativar/desativar voo (nível 9) <span class="control-separator">•</span> Mouse: câmera</p>
           <p><kbd>ESC</kbd> ou <kbd>P</kbd> Retomar</p>
         </div>
       </div>
     </section>
   </main>
-  <script type="module" src="./src/game.js?v=3d-29"></script>
+  <script type="module" src="./src/game.js?v=3d-30"></script>
 </body>
 </html>
