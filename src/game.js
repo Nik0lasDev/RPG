@@ -417,8 +417,8 @@ try {
     energyFill.style.width = `${energy}%`;
     energyValue.textContent = `${Math.ceil(energy)} / 100`;
   }
-  function gainPunchXp() {
-    xp += 20;
+  function gainPunchXp(amount = 20) {
+    xp += amount;
     while (xp >= requiredXp()) {
       xp -= requiredXp();
       level += 1;
@@ -444,7 +444,6 @@ try {
     if (isPaused || punchTime > 0 || energy < punchCost) return;
     energy = Math.max(0, energy - punchCost);
     punchTime = punchDuration;
-    gainPunchXp();
   }
   renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
   renderer.domElement.addEventListener("pointerdown", e => {
@@ -480,7 +479,15 @@ try {
       if (previousTime > chargeDuration && punchTime <= chargeDuration) {
         const dx = dummyX - avatar.position.x;
         const dz = dummyZ - avatar.position.z;
-        if (Math.hypot(dx, dz) < 4.8) dummyHitTime = 0.22;
+        const distanceToDummy = Math.hypot(dx, dz);
+        const facingX = -Math.sin(avatar.rotation.y);
+        const facingZ = -Math.cos(avatar.rotation.y);
+        const facingDot = distanceToDummy > 0
+          ? (facingX * dx + facingZ * dz) / distanceToDummy
+          : 1;
+        const hitDummy = distanceToDummy < 4.8 && facingDot > 0.35;
+        if (hitDummy) dummyHitTime = 0.22;
+        gainPunchXp(hitDummy ? 40 : 20);
         createShockwave();
         cameraShake = Math.max(cameraShake, 0.12 + level * 0.055);
       }
