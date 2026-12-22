@@ -1552,7 +1552,7 @@ try {
     });
   }
   kameFireButton.addEventListener("contextmenu", event => event.preventDefault());
-  kameFireButton.addEventListener("click", () => { if (!kamePointerHeld && !kameCharging) startKameCharge(); });
+  kameFireButton.addEventListener("click", event => { if (event.detail === 0 && !kameCharging) startKameCharge(); });
 
   const clock = new THREE.Clock();
   function animate() {
