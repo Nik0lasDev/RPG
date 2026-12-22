@@ -382,7 +382,9 @@ try {
       return;
     }
     if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
-    if (e.code === "KeyF" && !e.repeat) fireKi();\n    if (e.code === "KeyG" && !e.repeat) startKameCharge();\n    if (e.code === "Space" && !e.repeat && grounded) {
+    if (e.code === "KeyF" && !e.repeat) fireKi();
+    if (e.code === "KeyG" && !e.repeat) startKameCharge();
+    if (e.code === "Space" && !e.repeat && grounded) {
       grounded = false;
       verticalVelocity = jumpSpeed;
     }
@@ -564,11 +566,20 @@ try {
     });
   }
   kameFireButton.addEventListener("contextmenu", event => event.preventDefault());
-\n  const clock = new THREE.Clock();
+
+  const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(),0.04);
-    if (!isPaused) energy = Math.min(100, energy + 13 * dt);\n    if (kameCharging && !isPaused) {\n      const chargeStep = Math.min(dt, 1.4 - kameCharge);\n      const affordableStep = Math.min(chargeStep, energy / 25);\n      kameCharge += affordableStep;\n      energy = Math.max(0, energy - affordableStep * 25);\n      if (kameCharge >= 1.4 || energy <= 0) releaseKameCharge();\n      refreshAbilities();\n    }
+    if (!isPaused) energy = Math.min(100, energy + 13 * dt);
+    if (kameCharging && !isPaused) {
+      const chargeStep = Math.min(dt, 1.4 - kameCharge);
+      const affordableStep = Math.min(chargeStep, energy / 25);
+      kameCharge += affordableStep;
+      energy = Math.max(0, energy - affordableStep * 25);
+      if (kameCharge >= 1.4 || energy <= 0) releaseKameCharge();
+      refreshAbilities();
+    }
     if (punchTime > 0) {
       const previousTime = punchTime;
       punchTime = Math.max(0, punchTime - dt);
@@ -589,8 +600,24 @@ try {
         cameraShake = Math.max(cameraShake, 0.12 + level * 0.055);
       }
     }
-    if (!isPaused) refreshProgress();\n    refreshAbilities();
-    for (let i = abilityProjectiles.length - 1; i >= 0; i--) {\n      const shot = abilityProjectiles[i];\n      const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);\n      shot.mesh.position.addScaledVector(shot.direction, step);\n      shot.distance += step;\n      const hitDistance = Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ);\n      if (hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {\n        dummyHitTime = 0.22;\n        shot.distance = shot.maxDistance;\n      }\n      if (shot.distance >= shot.maxDistance) {\n        scene.remove(shot.mesh); shot.geometry.dispose(); shot.material.dispose();\n        abilityProjectiles.splice(i, 1);\n      }\n    }\n    for (let i = shockwaves.length - 1; i >= 0; i--) {
+    if (!isPaused) refreshProgress();
+    refreshAbilities();
+    for (let i = abilityProjectiles.length - 1; i >= 0; i--) {
+      const shot = abilityProjectiles[i];
+      const step = Math.min(shot.speed * dt, shot.maxDistance - shot.distance);
+      shot.mesh.position.addScaledVector(shot.direction, step);
+      shot.distance += step;
+      const hitDistance = Math.hypot(shot.mesh.position.x - dummyX, shot.mesh.position.z - dummyZ);
+      if (hitDistance < 2.4 + shot.radius && shot.mesh.position.y < dummyGround + 5.5 && shot.mesh.position.y > dummyGround) {
+        dummyHitTime = 0.22;
+        shot.distance = shot.maxDistance;
+      }
+      if (shot.distance >= shot.maxDistance) {
+        scene.remove(shot.mesh); shot.geometry.dispose(); shot.material.dispose();
+        abilityProjectiles.splice(i, 1);
+      }
+    }
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
       const effect = shockwaves[i];
       effect.age += dt;
       const progress = Math.min(1, effect.age / effect.duration);
