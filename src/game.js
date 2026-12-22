@@ -77,60 +77,43 @@ try {
   pad.position.set(0, 0, 0);
   scene.add(pad);
 
-  // Classic R15 proportions: segmented limbs with visible mechanical joints.
+  // Simple block avatar: one rectangular prism for the torso and each limb.
   const avatar = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ color: 0xc9a47d, roughness: 0.82 });
   const shirt = new THREE.MeshStandardMaterial({ color: 0x667b91, roughness: 0.88 });
   const pants = new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.9 });
-  const jointMat = new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.9 });
-  const faceMat = new THREE.MeshStandardMaterial({ color: 0xf0dfc8, roughness: 0.8 });
+  const faceMat = new THREE.MeshStandardMaterial({ color: 0x454e5c, roughness: 0.9 });
   const box = (parent, w, h, d, mat, y=0) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
     mesh.position.y = y; mesh.castShadow = true; mesh.receiveShadow = true;
     parent.add(mesh); return mesh;
   };
-  const sphere = (parent, r, mat, pos) => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
-    mesh.position.set(...pos); mesh.castShadow = true; parent.add(mesh); return mesh;
-  };
 
-  // Root is at the feet; torso and head.
-  const lowerTorso = box(avatar, 1.25, 0.72, 0.62, shirt, 2.08);
-  const upperTorso = box(avatar, 1.42, 0.9, 0.68, shirt, 2.78);
-  const neck = box(avatar, 0.36, 0.16, 0.36, skin, 3.22);
-  const head = box(avatar, 0.82, 0.82, 0.78, skin, 3.68);
-  // Face details point toward negative Z.
+  // One solid rectangular torso, with the shortened neck and lowered head.
+  box(avatar, 1.42, 1.5, 0.68, shirt, 2.48);
+  box(avatar, 0.36, 0.16, 0.36, skin, 3.22);
+  box(avatar, 0.82, 0.82, 0.78, skin, 3.68);
   for (const x of [-0.19, 0.19]) {
-    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.025), jointMat);
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.025), faceMat);
     eye.position.set(x,3.76,-0.405); avatar.add(eye);
   }
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.035,0.025), jointMat);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.035,0.025), faceMat);
   mouth.position.set(0,3.52,-0.405); avatar.add(mouth);
 
   const limbs = [];
   function makeLeg(x) {
-    const hip = new THREE.Group(); hip.position.set(x,1.78,0); avatar.add(hip);
-    sphere(hip,0.13,pants,[0,0,0]);
-    box(hip,0.58,0.86,0.58,pants,-0.42);
-    const knee = new THREE.Group(); knee.position.y = -0.82; hip.add(knee);
-    sphere(knee,0.12,pants,[0,0,0]);
-    box(knee,0.56,0.86,0.56,pants,-0.4);
-    const ankle = new THREE.Group(); ankle.position.y=-0.8; knee.add(ankle);
-    sphere(ankle,0.09,pants,[0,0,0]);
-    box(ankle,0.56,0.24,0.72,pants,-0.12).position.z=-0.08;
-    limbs.push({hip,knee,side:x<0?-1:1,leg:true});
+    const hip = new THREE.Group();
+    hip.position.set(x,1.78,0);
+    avatar.add(hip);
+    box(hip, 0.54, 1.86, 0.58, pants, -0.85);
+    limbs.push({ hip, side: x < 0 ? -1 : 1, leg: true });
   }
   function makeArm(x) {
-    const shoulder = new THREE.Group(); shoulder.position.set(x,3.22,0); avatar.add(shoulder);
-    sphere(shoulder,0.13,shirt,[0,0,0]);
-    box(shoulder,0.54,0.78,0.56,shirt,-0.38);
-    const elbow = new THREE.Group(); elbow.position.y=-0.76; shoulder.add(elbow);
-    sphere(elbow,0.1,skin,[0,0,0]);
-    box(elbow,0.52,0.78,0.54,skin,-0.36);
-    const wrist = new THREE.Group(); wrist.position.y=-0.72; elbow.add(wrist);
-    sphere(wrist,0.08,skin,[0,0,0]);
-    box(wrist,0.5,0.3,0.52,skin,-0.13);
-    limbs.push({hip:shoulder,knee:elbow,side:x<0?-1:1,leg:false});
+    const shoulder = new THREE.Group();
+    shoulder.position.set(x,3.22,0);
+    avatar.add(shoulder);
+    box(shoulder, 0.54, 1.5, 0.56, shirt, -0.75);
+    limbs.push({ hip: shoulder, side: x < 0 ? -1 : 1, leg: false });
   }
   makeLeg(-0.27); makeLeg(0.27);
   makeArm(-0.91); makeArm(0.91);
@@ -174,10 +157,7 @@ try {
     grounded = true;
     verticalVelocity = 0;
     groundY = avatar.position.y;
-    for (const limb of limbs) {
-      limb.hip.rotation.set(0, 0, 0);
-      limb.knee.rotation.set(0, 0, 0);
-    }
+    for (const limb of limbs) limb.hip.rotation.set(0, 0, 0);
     setPaused(false);
   });
 
@@ -238,13 +218,11 @@ try {
       avatar.rotation.y = Math.atan2(-move.x,-move.z);
       const t=clock.elapsedTime*9;
       for(const limb of limbs) {
-        const swing=Math.sin(t)*(limb.leg?0.48:0.38);
-        limb.hip.rotation.x=swing*(limb.side===1?1:-1);
-        limb.knee.rotation.x=limb.leg?Math.max(0,Math.sin(t+(limb.side===1?0:Math.PI)))*0.7:0;
-        if(!limb.leg) limb.knee.rotation.x=-swing*0.45;
+        const swing = Math.sin(t) * (limb.leg ? 0.48 : 0.38);
+        limb.hip.rotation.x = swing * (limb.leg ? (limb.side === 1 ? 1 : -1) : -1);
       }
     } else {
-      for(const limb of limbs) { limb.hip.rotation.x=THREE.MathUtils.damp(limb.hip.rotation.x,0,9,dt); limb.knee.rotation.x=THREE.MathUtils.damp(limb.knee.rotation.x,0,9,dt); }
+      for(const limb of limbs) limb.hip.rotation.x = THREE.MathUtils.damp(limb.hip.rotation.x, 0, 9, dt);
     }
     // Select the supporting surface from the character's world position.
     // The spawn pad is higher than the surrounding baseplate.
