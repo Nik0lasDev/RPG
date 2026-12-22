@@ -28,21 +28,133 @@ try {
   sun.shadow.normalBias = 0.035;
   scene.add(sun);
 
-  // A broad, perfectly flat Roblox-inspired baseplate with subtle square seams.
-  const ground = new THREE.Mesh(
-    new THREE.BoxGeometry(1000, 0.5, 1000),
-    new THREE.MeshStandardMaterial({ color: 0x858d99, roughness: 0.94, metalness: 0.02 })
+  // Cube-only island world: stepped terrain, a mountain ring and a surrounding ocean.
+  const ocean = new THREE.Mesh(
+    new THREE.BoxGeometry(320, 0.5, 320),
+    new THREE.MeshStandardMaterial({ color: 0x287fba, roughness: 0.32, metalness: 0.08 })
   );
-  ground.position.y = -0.37; // Top surface stays at -0.12; the floor now has visible thickness.
+  ocean.position.y = -0.37;
+  ocean.receiveShadow = true;
+  scene.add(ocean);
 
-  ground.receiveShadow = true;
-  scene.add(ground);
+  const terrainMaterials = {
+    dirt: new THREE.MeshStandardMaterial({ color: 0x76543a, roughness: 1 }),
+    grass: new THREE.MeshStandardMaterial({ color: 0x67934c, roughness: 1 }),
+    sand: new THREE.MeshStandardMaterial({ color: 0xc9b477, roughness: 1 }),
+    stone: new THREE.MeshStandardMaterial({ color: 0x777d83, roughness: 1 }),
+    snow: new THREE.MeshStandardMaterial({ color: 0xdce5e8, roughness: 1 })
+  };
+  const cubeGeometry = new THREE.BoxGeometry(2, 0.5, 2);
+  const terrainInstances = { dirt: [], grass: [], sand: [], stone: [], snow: [] };
+  const surfaceHeights = new Map();
+  const cellKey = (x, z) => `${x},${z}`;
+  const mountainPeaks = [
+    { x: -20, z: -10, height: 7.5, radius: 6.5 },
+    { x: -12, z: 20, height: 8.5, radius: 6.8 },
+    { x: 8, z: 22, height: 9, radius: 7 },
+    { x: 22, z: 8, height: 8, radius: 6.5 },
+    { x: 19, z: -15, height: 9.5, radius: 7.2 },
+    { x: -3, z: -23, height: 8, radius: 6.5 }
+  ];
+  const terrainCells = [];
+  for (let ix = -16; ix <= 16; ix++) {
+    for (let iz = -16; iz <= 16; iz++) {
+      const x = ix * 2;
+      const z = iz * 2;
+      const distance = Math.hypot(x * 0.98, z * 1.04);
+      const edgeNoise = Math.sin(ix * 1.73 + iz * 0.61) * 1.7 +
+        Math.cos(iz * 1.31 - ix * 0.47) * 1.25;
+      const islandRadius = 29 + edgeNoise;
+      if (distance > islandRadius) continue;
 
-  const grid = new THREE.GridHelper(1000, 200, 0x727c89, 0x7a8491);
-  grid.position.y = -0.115;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.25;
-  scene.add(grid);
+      const rolling = Math.max(0, Math.sin(ix * 0.72) * Math.cos(iz * 0.63) +
+        Math.sin((ix + iz) * 0.39) * 0.55);
+      let extraLayers = Math.floor(rolling * 2.2);
+      let mountainHeight = 0;
+      for (const peak of mountainPeaks) {
+        const peakDistance = Math.hypot(x - peak.x, z - peak.z);
+        const influence = Math.max(0, 1 - peakDistance / peak.radius);
+        mountainHeight = Math.max(mountainHeight, influence * peak.height);
+      }
+      extraLayers += Math.floor(mountainHeight / 0.5);
+      const shoreline = distance > 24.5 + edgeNoise * 0.35;
+      const mountain = mountainHeight > 1.2;
+      const topY = 0.38 + extraLayers * 0.5;
+      const topMaterial = mountain
+        ? (topY > 6.2 ? "snow" : "stone")
+        : (shoreline ? "sand" : "grass");
+
+      terrainCells.push({ x, z, extraLayers, topY, topMaterial, shoreline, mountain });
+      surfaceHeights.set(cellKey(ix, iz), topY);
+
+      terrainInstances.dirt.push({ x, y: 0.13, z });
+      for (let layer = 0; layer < extraLayers; layer++) {
+        const y = 0.63 + layer * 0.5;
+        let material = mountain ? "stone" : "dirt";
+        if (mountain && y > 6.2) material = "snow";
+        if (!mountain && layer === extraLayers - 1) material = shoreline ? "sand" : "grass";
+        terrainInstances[material].push({ x, y, z });
+      }
+      if (extraLayers === 0) terrainInstances[topMaterial].push({ x, y: 0.13, z });
+    }
+  }
+
+  const instanceDummy = new THREE.Object3D();
+  for (const [materialName, positions] of Object.entries(terrainInstances)) {
+    if (!positions.length) continue;
+    const mesh = new THREE.InstancedMesh(cubeGeometry, terrainMaterials[materialName], positions.length);
+    positions.forEach((position, index) => {
+      instanceDummy.position.set(position.x, position.y, position.z);
+      instanceDummy.updateMatrix();
+      mesh.setMatrixAt(index, instanceDummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+
+  const surfaceAt = (x, z) => {
+    const ix = Math.round(x / 2);
+    const iz = Math.round(z / 2);
+    return surfaceHeights.get(cellKey(ix, iz)) ?? null;
+  };
+
+  // All vegetation and rocks are assembled only from rectangular cubes.
+  const treeTrunk = new THREE.MeshStandardMaterial({ color: 0x65452e, roughness: 1 });
+  const leafDark = new THREE.MeshStandardMaterial({ color: 0x356b3b, roughness: 1 });
+  const leafLight = new THREE.MeshStandardMaterial({ color: 0x548b45, roughness: 1 });
+  const rockMat = terrainMaterials.stone;
+  const addCube = (x, y, z, sx, sy, sz, material, parent = scene) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  const treeSpots = [
+    [-14,-7],[-11,5],[-8,13],[-5,-13],[5,-15],[10,-8],[14,1],[8,12],
+    [0,17],[-17,3],[17,-5],[-2,8],[13,15],[-16,-15],[4,4],[-10,-2]
+  ];
+  for (const [x, z] of treeSpots) {
+    const groundY = surfaceAt(x, z);
+    if (groundY === null || groundY > 2.2 || (Math.abs(x) < 4.5 && Math.abs(z) < 4.5)) continue;
+    const height = 2.2 + ((Math.abs(x * 3 + z * 5) % 3) * 0.35);
+    addCube(x, groundY + height / 2, z, 0.72, height, 0.72, treeTrunk);
+    const crownY = groundY + height + 0.55;
+    addCube(x, crownY, z, 2.3, 1.2, 2.3, leafDark);
+    addCube(x - 0.85, crownY - 0.35, z, 1.2, 1.1, 1.2, leafLight);
+    addCube(x + 0.85, crownY - 0.35, z, 1.2, 1.1, 1.2, leafLight);
+    addCube(x, crownY + 0.85, z, 1.25, 0.9, 1.25, leafLight);
+  }
+
+  // Small cube outcrops make the low hills and coastline less uniform.
+  for (const [x, z, size] of [[-20,2,1.5],[18,17,1.8],[-8,-19,1.4],[23,-3,1.6],[-22,-13,1.3]]) {
+    const groundY = surfaceAt(x, z);
+    if (groundY !== null) addCube(x, groundY + size * 0.3, z, size, size * 0.6, size, rockMat);
+  }
 
   // Spawn pad: beveled white tile and a restrained geometric sun emblem.
   const pad = new THREE.Group();
@@ -61,18 +173,21 @@ try {
   top.receiveShadow = true;
   pad.add(top);
   const emblem = new THREE.Group();
-  const ink = new THREE.MeshBasicMaterial({ color: 0x202a33 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.075, 8, 48), ink);
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.487; emblem.add(ring);
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4;
-    const ray = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.95), ink);
-    ray.position.set(Math.sin(a) * 1.12, 0.487, Math.cos(a) * 1.12);
-    ray.rotation.y = -a;
-    emblem.add(ray);
+  const ink = new THREE.MeshStandardMaterial({ color: 0x202a33, roughness: 0.9 });
+  const markBars = [
+    [0,0.487,-0.88,1.8,0.035,0.12],
+    [0,0.487,0.88,1.8,0.035,0.12],
+    [-0.88,0.487,0,0.12,0.035,1.8],
+    [0.88,0.487,0,0.12,0.035,1.8]
+  ];
+  for (const [x,y,z,w,h,d] of markBars) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), ink);
+    bar.position.set(x,y,z);
+    emblem.add(bar);
   }
-  const core = new THREE.Mesh(new THREE.CircleGeometry(0.34, 8), ink);
-  core.rotation.x = -Math.PI / 2; core.position.y = 0.489; emblem.add(core);
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.58,0.04,0.58), ink);
+  core.position.set(0,0.49,0);
+  emblem.add(core);
   pad.add(emblem);
   pad.position.set(0, 0, 0);
   scene.add(pad);
@@ -283,12 +398,17 @@ try {
     } else {
       for(const limb of limbs) limb.hip.rotation.x = THREE.MathUtils.damp(limb.hip.rotation.x, 0, 9, dt);
     }
-    // Select the supporting surface from the character's world position.
-    // The spawn pad is higher than the surrounding baseplate.
+    // Keep the character on generated island cells; the surrounding ocean is not walkable.
+    const nextSurface = surfaceAt(avatar.position.x, avatar.position.z);
+    if (nextSurface === null) {
+      avatar.position.x -= move.x;
+      avatar.position.z -= move.z;
+    }
+    const supportingSurface = surfaceAt(avatar.position.x, avatar.position.z);
     const onSpawnPad =
       Math.abs(avatar.position.x) <= 2.6 &&
       Math.abs(avatar.position.z) <= 2.6;
-    const surfaceY = onSpawnPad ? 0.4775 : -0.12;
+    const surfaceY = onSpawnPad ? 0.4775 : (supportingSurface ?? 0.38);
     const desiredRootY = surfaceY + 0.08;
     groundY = THREE.MathUtils.damp(groundY, desiredRootY, 18, dt);
 
