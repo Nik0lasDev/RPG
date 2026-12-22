@@ -399,9 +399,34 @@ try {
   const levelValue = document.querySelector("#level-value");
   const energyFill = document.querySelector("#energy-fill");
   const energyValue = document.querySelector("#energy-value");
-  let xp = 0;
-  let level = 1;
+  const progressStorageKey = "teste-de-kamehameha:player-progress:v1";
+  function loadPlayerProgress() {
+    try {
+      const raw = localStorage.getItem(progressStorageKey);
+      if (!raw) return { xp: 0, level: 1 };
+      const saved = JSON.parse(raw);
+      const savedLevel = Number.isSafeInteger(saved.level) ? saved.level : 1;
+      const savedXp = Number.isFinite(saved.xp) ? saved.xp : 0;
+      return {
+        level: THREE.MathUtils.clamp(savedLevel, 1, 100000),
+        xp: THREE.MathUtils.clamp(savedXp, 0, 100000000)
+      };
+    } catch {
+      return { xp: 0, level: 1 };
+    }
+  }
+  const savedProgress = loadPlayerProgress();
+  let xp = savedProgress.xp;
+  let level = savedProgress.level;
   let energy = 100;
+  function savePlayerProgress() {
+    try {
+      localStorage.setItem(progressStorageKey, JSON.stringify({ level, xp }));
+    } catch {
+      // Progress remains playable if browser storage is disabled or full.
+    }
+  }
+  addEventListener("pagehide", savePlayerProgress);
   let punchTime = 0;
   let dummyHitTime = 0;
   let cameraShake = 0;
@@ -426,6 +451,7 @@ try {
       level += 1;
       cameraShake = Math.max(cameraShake, 0.28 + level * 0.025);
     }
+    savePlayerProgress();
     refreshProgress();
   }
   function createShockwave() {
