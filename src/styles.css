@@ -140,3 +140,18 @@ button:focus-visible{outline:3px solid #fff49b!important;outline-offset:3px}
 .equipment-panel button:focus-visible,.equipment-toggle:focus-visible{outline:3px solid #fff49b;outline-offset:3px}
 @media(max-width:900px){.equipment-toggle{top:58px;right:12px}}
 @media(max-width:700px){.equipment-toggle{top:106px;right:12px}}\n@media(max-width:600px){.equipment-toggle{top:106px;right:12px;min-height:38px;padding:8px 10px;font-size:9px}.equipment-panel{padding:18px}.equipment-card{align-items:flex-start;flex-direction:column}.equipment-card button{width:100%}}
+
+/* Barra rápida de habilidades no padrão de simuladores Roblox. */
+.ability-hotbar{position:absolute;left:50%;bottom:22px;z-index:3;display:flex;gap:9px;transform:translateX(-50%);padding:9px;border:2px solid #ffffffc9;border-radius:15px;background:linear-gradient(180deg,#263e58ed,#14283fef);box-shadow:0 6px 0 #10233a,0 12px 28px #071b34a8;backdrop-filter:blur(9px)}
+.ability-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:104px;min-height:76px;padding:9px 6px 7px;border:2px solid #ffffff8a;border-radius:10px;background:linear-gradient(155deg,#3d6d91,#244461);box-shadow:inset 0 2px 0 #ffffff35,0 3px 0 #102a43;color:#fff;cursor:pointer;transition:transform .12s,filter .12s,opacity .12s;touch-action:manipulation}
+.ability-slot kbd{position:absolute;top:4px;left:5px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border:1px solid #ffffffa0;border-radius:5px;background:#102a43;color:#fff;font:900 11px/1 inherit;box-shadow:0 2px 0 #071a2b}
+.ability-slot .slot-name{max-width:100%;margin-top:11px;font-size:10px;font-weight:1000;line-height:1.15;text-align:center;text-shadow:0 1px 2px #102a43}
+.ability-slot .slot-detail{max-width:100%;color:#d9efff;font-size:8px;font-weight:900;line-height:1.15;text-align:center}
+.ability-slot:hover:not(:disabled){filter:brightness(1.16);transform:translateY(-3px)}
+.ability-slot:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 2px 5px #102a4380}
+.ability-slot:disabled{opacity:.48;filter:grayscale(.75);cursor:not-allowed}
+.slot-ki{background:linear-gradient(155deg,#43baf3,#1764a5)}.slot-kame{background:linear-gradient(155deg,#59d5ef,#216b9d)}.slot-kaioken{background:linear-gradient(155deg,#ff7659,#a92c37)}.slot-saiyan{background:linear-gradient(155deg,#ffd75a,#b8791e)}
+.ability-slot[aria-pressed="true"]{border-color:#fff5a4;box-shadow:0 0 0 2px #fff3a766,0 0 18px #fff1a088,0 3px 0 #102a43}
+.ability-slot:focus-visible{outline:3px solid #fff49b;outline-offset:3px}
+@media(max-width:760px){.ability-hotbar{bottom:12px;gap:5px;padding:6px;border-radius:12px}.ability-slot{width:clamp(68px,20vw,94px);min-height:66px;padding:7px 3px 5px}.ability-slot .slot-name{font-size:9px}.ability-slot .slot-detail{font-size:7px}}
+@media(max-width:600px){.ability-hotbar{bottom:12px;max-width:calc(100vw - 16px);width:max-content;gap:4px;padding:5px}.ability-slot{width:calc((100vw - 48px)/4);max-width:82px;min-height:62px}.ability-slot .slot-name{font-size:8px}.ability-slot .slot-detail{font-size:6px}}
