@@ -93,6 +93,17 @@ try {
   box(avatar, 1.42, 1.5, 0.68, shirt, 2.48);
   box(avatar, 0.36, 0.16, 0.36, skin, 3.22);
   box(avatar, 0.82, 0.82, 0.78, skin, 3.68);
+
+  // Chunky block hairstyle made from several distinct rectangular locks.
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x30251f, roughness: 0.92 });
+  box(avatar, 0.9, 0.18, 0.86, hairMat, 4.08); // top cap
+  box(avatar, 0.3, 0.16, 0.3, hairMat, 4.22);
+  box(avatar, 0.24, 0.12, 0.26, hairMat, 4.22).position.x = -0.27;
+  box(avatar, 0.24, 0.12, 0.26, hairMat, 4.22).position.x = 0.27;
+  box(avatar, 0.34, 0.24, 0.16, hairMat, 3.91).position.set(-0.23, 3.91, -0.43);
+  box(avatar, 0.34, 0.18, 0.16, hairMat, 3.94).position.set(0.19, 3.94, -0.43);
+  box(avatar, 0.18, 0.3, 0.84, hairMat, 3.82).position.set(-0.4, 3.82, 0);
+  box(avatar, 0.18, 0.24, 0.84, hairMat, 3.79).position.set(0.4, 3.79, 0);
   for (const x of [-0.19, 0.19]) {
     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.025), faceMat);
     eye.position.set(x,3.76,-0.405); avatar.add(eye);
