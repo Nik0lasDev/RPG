@@ -112,7 +112,24 @@ try {
     const shoulder = new THREE.Group();
     shoulder.position.set(x,3.22,0);
     avatar.add(shoulder);
-    box(shoulder, 0.54, 1.5, 0.56, shirt, -0.75);
+    const armGeometry = new THREE.BoxGeometry(0.54, 1.5, 0.56, 1, 2, 1);
+    const armColors = [];
+    const shirtColor = new THREE.Color(0x667b91);
+    const skinColor = new THREE.Color(0xc9a47d);
+    const positions = armGeometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const color = positions.getY(i) < 0 ? skinColor : shirtColor;
+      armColors.push(color.r, color.g, color.b);
+    }
+    armGeometry.setAttribute("color", new THREE.Float32BufferAttribute(armColors, 3));
+    const arm = new THREE.Mesh(
+      armGeometry,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 })
+    );
+    arm.position.y = -0.75;
+    arm.castShadow = true;
+    arm.receiveShadow = true;
+    shoulder.add(arm);
     limbs.push({ hip: shoulder, side: x < 0 ? -1 : 1, leg: false });
   }
   makeLeg(-0.27); makeLeg(0.27);
