@@ -513,7 +513,6 @@ try {
     scene.remove(remote.model);
     remote.model.traverse(object => {
       if (!object.isMesh) return;
-      object.geometry?.dispose?.();
       if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
       else object.material?.dispose?.();
     });
@@ -546,6 +545,11 @@ try {
     }
   }
   function attachHostConnection(connection) {
+    if (peerConnections.size >= 3) {
+      connection.close();
+      setMultiplayerStatus("Sala cheia. O limite atual é de 4 jogadores contando o anfitrião.");
+      return;
+    }
     peerConnections.set(connection.peer, connection);
     connection.on("open", () => {
       connection.send({ type: "player-state", id: multiplayerPeer.id, state: getLocalNetworkState() });
@@ -626,8 +630,8 @@ try {
     });
     peer.on("connection", attachHostConnection);
     peer.on("error", error => {
-      setMultiplayerStatus("Não foi possível criar a sala: " + (error?.type || error?.message || "erro"));
-      if (error?.type === "unavailable-id") cleanupMultiplayer("Código ocupado. Tente criar outra sala.");
+      const reason = error?.type === "unavailable-id" ? "Código ocupado. Tente criar outra sala." : "Falha ao criar sala: " + (error?.type || error?.message || "erro de conexão");
+      cleanupMultiplayer(reason);
     });
     peer.on("disconnected", () => setMultiplayerStatus("Conexão de sinalização perdida. A sala pode ficar inacessível para novos jogadores."));
   }
@@ -663,8 +667,9 @@ try {
       connection.on("error", error => setMultiplayerStatus("Falha na conexão: " + (error?.message || "erro de rede")));
     });
     peer.on("error", error => {
-      setMultiplayerStatus("Não foi possível entrar: " + (error?.type || error?.message || "erro"));
-      if (error?.type !== "peer-unavailable") cleanupMultiplayer("Não foi possível estabelecer a conexão.");
+      cleanupMultiplayer(error?.type === "peer-unavailable"
+        ? "Sala não encontrada ou anfitrião offline. Confira o código e tente novamente."
+        : "Não foi possível estabelecer a conexão: " + (error?.type || error?.message || "erro"));
     });
   }
   multiplayerToggle.addEventListener("click", () => setMultiplayerPanel(multiplayerPanel.getAttribute("aria-hidden") !== "false"));
