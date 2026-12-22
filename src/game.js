@@ -896,11 +896,11 @@ try {
       return;
     }
     if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","ControlLeft","ControlRight"].includes(e.code)) e.preventDefault();
-    if (e.code === "KeyF" && !e.repeat) fireKi();
-    if (e.code === "KeyG" && !e.repeat) startKameCharge();
+    if (e.code === "Digit1" && !e.repeat) { e.preventDefault(); fireKi(); }
+    if (e.code === "Digit2" && !e.repeat) { e.preventDefault(); startKameCharge(); }
+    if (e.code === "Digit3" && !e.repeat) { e.preventDefault(); toggleKaioken(); }
+    if (e.code === "Digit4" && !e.repeat) { e.preventDefault(); toggleSuperSaiyan(); }
     if (e.code === "KeyV" && !e.repeat) toggleFlight();
-    if (e.code === "KeyR" && !e.repeat) toggleKaioken();
-    if (e.code === "KeyT" && !e.repeat) toggleSuperSaiyan();
     if ((e.code === "ControlLeft" || e.code === "ControlRight") && !e.repeat) sprintRequested = true;
     if (e.code === "KeyE" && !e.repeat) { e.preventDefault(); interactWithQuestNpc(); }
     if (e.code === "Space" && !e.repeat && grounded) {
@@ -911,7 +911,7 @@ try {
   };
   const keyUp = e => {
     keys.delete(e.code);
-    if (e.code === "KeyG") releaseKameCharge();
+    if (e.code === "Digit2") releaseKameCharge();
     if (e.code === "ControlLeft" || e.code === "ControlRight") {
       if (!keys.has("ControlLeft") && !keys.has("ControlRight")) sprintRequested = sprintToggleRequested || sprintButtonHeld;
     }
@@ -1371,29 +1371,32 @@ try {
   function refreshAbilities() {
     const kiUnlocked = level >= abilityUnlocks.ki;
     const kameUnlocked = level >= abilityUnlocks.kame;
+    kiFireButton.querySelector(".slot-name").textContent = kiUnlocked ? "ESFERA DE KI" : "NÍVEL 2";
+    kiFireButton.querySelector(".slot-detail").textContent = kiUnlocked ? "20 ENERGIA" : "BLOQUEADA";
+    kameFireButton.querySelector(".slot-name").textContent = kameUnlocked
+      ? (kameCharging ? `CARREGANDO ${Math.round(kameCharge / 1.4 * 100)}%` : "KAMEHAMEHA")
+      : "NÍVEL 5";
+    kameFireButton.querySelector(".slot-detail").textContent = kameUnlocked ? "SEGURE PARA CARREGAR" : "BLOQUEADA";
     kiFireButton.disabled = !kiUnlocked || energy < 20;
     kameFireButton.disabled = !kameUnlocked || (!kameCharging && energy < 35);
-    kiFireButton.textContent = kiUnlocked ? "DISPARAR · F" : "NÍVEL 2";
-    kameFireButton.textContent = kameUnlocked
-      ? (kameCharging ? `CARREGANDO ${Math.round(kameCharge / 1.4 * 100)}%` : "CARREGAR · G")
-      : "NÍVEL 5";
     if (!kiUnlocked) abilityStatus.textContent = "Esferas de Ki: desbloqueia no nível 2.";
     else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
     else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
     const clicksNeeded = transformationClicksNeeded();
     if (superSaiyanButton) {
-      superSaiyanButton.hidden = level < 10;
-      superSaiyanButton.textContent = superSaiyanActive
-        ? "DESATIVAR · T"
-        : (superSaiyanPresses ? `TRANSFORMANDO ${superSaiyanPresses}/${clicksNeeded}` : `TRANSFORMAR · T (${clicksNeeded}x)`);
+      superSaiyanButton.querySelector(".slot-name").textContent = superSaiyanActive
+        ? "SAIYAJIN: DESLIGAR"
+        : (level < 10 ? "NÍVEL 10" : (superSaiyanPresses ? `TRANSFORMANDO ${superSaiyanPresses}/${clicksNeeded}` : "SUPER SAIYAJIN"));
+      superSaiyanButton.querySelector(".slot-detail").textContent = level < 10 ? "BLOQUEADA" : (superSaiyanActive ? "ATIVA" : "8 ENERGIA/S");
       superSaiyanButton.setAttribute("aria-pressed", String(superSaiyanActive));
-      superSaiyanButton.disabled = !superSaiyanActive && energy < 20;
+      superSaiyanButton.disabled = !superSaiyanActive && (level < 10 || energy < 20);
     }
     if (kaiokenButton) {
-      kaiokenButton.hidden = !kaioTraining.accepted && !kaioTraining.completed;
-      kaiokenButton.textContent = kaiokenActive
-        ? "DESATIVAR · R"
-        : (kaiokenPresses ? `ATIVANDO ${kaiokenPresses}/${clicksNeeded}` : `ATIVAR · R (${clicksNeeded}x)`);
+      kaiokenButton.querySelector(".slot-name").textContent = kaiokenActive
+        ? "KAIÔ-KEN: DESLIGAR"
+        : (!kaioTraining.accepted && !kaioTraining.completed ? "SENHOR KAIO" : (kaiokenPresses ? `ATIVANDO ${kaiokenPresses}/${clicksNeeded}` : "KAIÔ-KEN"));
+      kaiokenButton.querySelector(".slot-detail").textContent = (!kaioTraining.accepted && !kaioTraining.completed) ? "TREINAMENTO" : (kaiokenActive ? "ATIVO · DRENA VIDA" : "DRENA VIDA");
+      kaiokenButton.disabled = !kaiokenActive && ((!kaioTraining.accepted && !kaioTraining.completed) || playerHealth <= 10);
       kaiokenButton.setAttribute("aria-pressed", String(kaiokenActive));
     }
     if (kaiokenStatus) {
