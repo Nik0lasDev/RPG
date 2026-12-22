@@ -112,6 +112,61 @@ try {
     scene.add(mesh);
   }
 
+  // Four distant islands expand exploration beyond the starting island.
+  // Their cells share the same surface map, so landing and ground movement
+  // use the exact same height lookup as the main island.
+  const islandDefinitions = [
+    { x: 210, z: -38, radius: 34, height: 5, seed: 1 },
+    { x: -218, z: -92, radius: 42, height: 9, seed: 2 },
+    { x: 54, z: 226, radius: 38, height: 3, seed: 3 },
+    { x: -82, z: -232, radius: 46, height: 13, seed: 4 }
+  ];
+  const islandInstances = { dirt: [], grass: [], sand: [], stone: [] };
+  for (const island of islandDefinitions) {
+    const centerX = Math.round(island.x / 2);
+    const centerZ = Math.round(island.z / 2);
+    const radiusCells = Math.ceil(island.radius / 2);
+    for (let dx = -radiusCells; dx <= radiusCells; dx++) {
+      for (let dz = -radiusCells; dz <= radiusCells; dz++) {
+        const x = (centerX + dx) * 2;
+        const z = (centerZ + dz) * 2;
+        const distance = Math.hypot(dx, dz) * 2;
+        const edge = Math.sin((dx + island.seed) * 1.7) * 1.4 +
+          Math.cos((dz - island.seed) * 1.3) * 1.2;
+        if (distance > island.radius + edge) continue;
+        const slope = Math.max(0, 1 - distance / (island.radius + 5));
+        const topY = island.height + Math.floor(slope * 2 + Math.sin(dx * 0.42) * Math.cos(dz * 0.38) * 1.2) * 0.5;
+        const ix = centerX + dx;
+        const iz = centerZ + dz;
+        surfaceHeights.set(cellKey(ix, iz), topY);
+        const layers = Math.max(0, Math.round((topY - 0.38) / 0.5));
+        if (layers > 0) islandInstances.dirt.push({ x, y: 0.13, z });
+        for (let layer = 0; layer < layers; layer++) {
+          const y = 0.63 + layer * 0.5;
+          const isTop = layer === layers - 1;
+          const material = isTop
+            ? (distance > island.radius * 0.78 ? "sand" : "grass")
+            : (layer < 2 ? "stone" : "dirt");
+          islandInstances[material].push({ x, y, z });
+        }
+        if (layers === 0) islandInstances.grass.push({ x, y: 0.13, z });
+      }
+    }
+  }
+  for (const [materialName, positions] of Object.entries(islandInstances)) {
+    if (!positions.length) continue;
+    const mesh = new THREE.InstancedMesh(cubeGeometry, terrainMaterials[materialName], positions.length);
+    positions.forEach((position, index) => {
+      instanceDummy.position.set(position.x, position.y, position.z);
+      instanceDummy.updateMatrix();
+      mesh.setMatrixAt(index, instanceDummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+
   const surfaceAt = (x, z) => {
     const ix = Math.round(x / 2);
     const iz = Math.round(z / 2);
@@ -342,6 +397,17 @@ try {
   let grounded = true;
   let verticalVelocity = 0;
   let groundY = avatar.position.y;
+  let isFlying = false;
+  const flightUnlockLevel = 9;
+  const flightSpeed = 22;
+  function toggleFlight() {
+    if (isPaused || level < flightUnlockLevel) return;
+    isFlying = !isFlying;
+    verticalVelocity = 0;
+    grounded = !isFlying;
+    if (!isFlying) grounded = false;
+    refreshAbilities();
+  }
   const jumpSpeed = 8.5;
   const gravity = 22;
   const target = new THREE.Vector3();
@@ -384,6 +450,7 @@ try {
     if (["Space","KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
     if (e.code === "KeyF" && !e.repeat) fireKi();
     if (e.code === "KeyG" && !e.repeat) startKameCharge();
+    if (e.code === "KeyV" && !e.repeat) toggleFlight();
     if (e.code === "Space" && !e.repeat && grounded) {
       grounded = false;
       verticalVelocity = jumpSpeed;
@@ -557,6 +624,7 @@ try {
   let kameCharge = 0;
   let kamePointerHeld = false;
   const abilityUnlocks = { ki: 2, kame: 5 };
+  const flightStatus = document.querySelector("#flight-status");
   function setAbilitiesOpen(open) {
     abilitiesMenu.inert = !open;
     abilitiesMenu.setAttribute("aria-hidden", String(!open));
@@ -580,6 +648,11 @@ try {
     if (!kiUnlocked) abilityStatus.textContent = "Esferas de Ki: desbloqueia no nível 2.";
     else if (!kameUnlocked) abilityStatus.textContent = "Esferas de Ki disponíveis. Kamehameha desbloqueia no nível 5.";
     else abilityStatus.textContent = kameCharging ? "Segure para aumentar o poder. Solte para disparar!" : "Duas técnicas disponíveis. Escolha sua cor e ataque!";
+    if (flightStatus) {
+      flightStatus.hidden = level < flightUnlockLevel;
+      flightStatus.textContent = isFlying ? "VOO ATIVADO · V para pousar" : "VOO DESBLOQUEADO · V para decolar";
+      flightStatus.classList.toggle("is-flying", isFlying);
+    }
   }
   function playAbilityAnimation(kind, charge = 0) {
     abilityCastKind = kind;
@@ -789,17 +862,17 @@ try {
     if(keys.has("KeyD")||keys.has("ArrowRight")) move.add(right);
     if(keys.has("KeyA")||keys.has("ArrowLeft")) move.sub(right);
     if(move.lengthSq()>0) {
-      move.normalize().multiplyScalar(7*dt);
+      move.normalize().multiplyScalar((isFlying ? flightSpeed : 7)*dt);
       const nextX = avatar.position.x + move.x;
       const nextZ = avatar.position.z + move.z;
       const collidesAt = (x, z) => treeColliders.some(tree =>
         Math.hypot(x - tree.x, z - tree.z) < tree.radius + 0.48
       );
-      // Resolve each axis independently so the player can slide along tree trunks.
-      if (surfaceAt(nextX, avatar.position.z) !== null && !collidesAt(nextX, avatar.position.z)) {
+      // Flight ignores terrain gaps; on foot, movement remains restricted to land.
+      if (isFlying || (surfaceAt(nextX, avatar.position.z) !== null && !collidesAt(nextX, avatar.position.z))) {
         avatar.position.x = nextX;
       }
-      if (surfaceAt(avatar.position.x, nextZ) !== null && !collidesAt(avatar.position.x, nextZ)) {
+      if (isFlying || (surfaceAt(avatar.position.x, nextZ) !== null && !collidesAt(avatar.position.x, nextZ))) {
         avatar.position.z = nextZ;
       }
       avatar.rotation.y = Math.atan2(-move.x,-move.z);
@@ -852,9 +925,12 @@ try {
     const desiredRootY = surfaceY + 0.08;
     groundY = THREE.MathUtils.damp(groundY, desiredRootY, 18, dt);
 
-    // Jump physics: gravity acts only while airborne; landing uses the
-    // currently selected surface height (spawn pad or surrounding floor).
-    if (!grounded) {
+    if (isFlying) {
+      const verticalInput = (keys.has("Space") ? 1 : 0) - (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1 : 0);
+      avatar.position.y = THREE.MathUtils.clamp(avatar.position.y + verticalInput * flightSpeed * dt, groundY + 0.2, 150);
+      verticalVelocity = 0;
+      grounded = false;
+    } else if (!grounded) {
       verticalVelocity -= gravity * dt;
       avatar.position.y += verticalVelocity * dt;
       if (avatar.position.y <= groundY) {
