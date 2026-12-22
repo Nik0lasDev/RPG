@@ -32,16 +32,16 @@ try {
 
   // A broad, perfectly flat Roblox-inspired baseplate with subtle square seams.
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1000, 1000),
+    new THREE.BoxGeometry(1000, 0.5, 1000),
     new THREE.MeshStandardMaterial({ color: 0x858d99, roughness: 0.94, metalness: 0.02 })
   );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.12;
+  ground.position.y = -0.37; // Top surface stays at -0.12; the floor now has visible thickness.
+
   ground.receiveShadow = true;
   scene.add(ground);
 
   const grid = new THREE.GridHelper(1000, 200, 0x727c89, 0x7a8491);
-  grid.position.y = -0.105;
+  grid.position.y = -0.115;
   grid.material.transparent = true;
   grid.material.opacity = 0.25;
   scene.add(grid);
@@ -49,32 +49,32 @@ try {
   // Spawn pad: beveled white tile and a restrained geometric sun emblem.
   const pad = new THREE.Group();
   const padBase = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 0.34, 5.2),
+    new THREE.BoxGeometry(5.2, 0.56, 5.2),
     new THREE.MeshStandardMaterial({ color: 0xe6e9ed, roughness: 0.7 })
   );
-  padBase.position.y = 0.08;
+  padBase.position.y = 0.16;
   padBase.castShadow = true; padBase.receiveShadow = true;
   pad.add(padBase);
   const top = new THREE.Mesh(
     new THREE.BoxGeometry(4.92, 0.035, 4.92),
     new THREE.MeshStandardMaterial({ color: 0xf5f6f7, roughness: 0.78 })
   );
-  top.position.y = 0.265;
+  top.position.y = 0.46;
   top.receiveShadow = true;
   pad.add(top);
   const emblem = new THREE.Group();
   const ink = new THREE.MeshBasicMaterial({ color: 0x202a33 });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.075, 8, 48), ink);
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.292; emblem.add(ring);
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.487; emblem.add(ring);
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
     const ray = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.95), ink);
-    ray.position.set(Math.sin(a) * 1.12, 0.292, Math.cos(a) * 1.12);
+    ray.position.set(Math.sin(a) * 1.12, 0.487, Math.cos(a) * 1.12);
     ray.rotation.y = -a;
     emblem.add(ray);
   }
   const core = new THREE.Mesh(new THREE.CircleGeometry(0.34, 8), ink);
-  core.rotation.x = -Math.PI / 2; core.position.y = 0.294; emblem.add(core);
+  core.rotation.x = -Math.PI / 2; core.position.y = 0.489; emblem.add(core);
   pad.add(emblem);
   pad.position.set(0, 0, 0);
   scene.add(pad);
@@ -136,7 +136,7 @@ try {
   }
   makeLeg(-0.36); makeLeg(0.36);
   makeArm(-0.91); makeArm(0.91);
-  avatar.position.set(0,0.3,4.1);
+  avatar.position.set(0,0.5,4.1);
   scene.add(avatar);
 
   // Orbit camera and keyboard movement.
